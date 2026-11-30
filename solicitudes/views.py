@@ -1,8 +1,12 @@
-from django.views.generic import ListView, DetailView
+from django.views.generic import ListView, DetailView, View
+from django.shortcuts import get_object_or_404, redirect
+from django.contrib import messages
 from usuarios.permisos import RolRequeridoMixin
 from usuarios.models import Rol
-from .models import SolicitudVisita
+from .models import SolicitudVisita, HistorialEstado
+from .forms import RegresarSolicitudForm
 
+# --- TQV-70 y TQV-71 · Panel del Jefe de Vinculación ---
 class JefeVinculacionMixin(RolRequeridoMixin):
     roles_permitidos = [Rol.Clave.JEFE_PROY_VINC]
 
@@ -12,7 +16,6 @@ class BandejaSolicitudesView(JefeVinculacionMixin, ListView):
     context_object_name = "solicitudes"
 
     def get_queryset(self):
-        # Muestra solicitudes "Enviadas"
         return SolicitudVisita.objects.filter(estado=SolicitudVisita.Estado.ENVIADA).order_by("-fecha_envio")
 
 class DetalleSolicitudView(JefeVinculacionMixin, DetailView):
@@ -20,20 +23,60 @@ class DetalleSolicitudView(JefeVinculacionMixin, DetailView):
     template_name = "solicitudes/detalle.html"
     context_object_name = "solicitud"
 
-# --- TQV-77 · Recepción de solicitudes en DGTV y seguimiento ---
-from django.contrib import messages
-from django.core.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404, redirect
-from django.views import View
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["form_regresar"] = RegresarSolicitudForm()
+        context["historial"] = self.object.historial.select_related("usuario").order_by("-fecha")
+        return context
 
+class FirmarSolicitudView(JefeVinculacionMixin, View):
+    def post(self, request, pk):
+        solicitud = get_object_or_404(SolicitudVisita, pk=pk)
+        if solicitud.estado != SolicitudVisita.Estado.ENVIADA:
+            messages.error(request, "Esta solicitud no está en estado Enviada.")
+            return redirect("solicitudes:detalle", pk=pk)
+
+        solicitud.cambiar_estado(
+            nuevo_estado=SolicitudVisita.Estado.VERIFICADA,
+            usuario=request.user,
+            comentario="Firmada por el Jefe de Vinculación"
+        )
+
+        messages.success(request, "La solicitud ha sido firmada y verificada correctamente.")
+        return redirect("solicitudes:detalle", pk=pk)
+
+class RegresarSolicitudView(JefeVinculacionMixin, View):
+    def post(self, request, pk):
+        solicitud = get_object_or_404(SolicitudVisita, pk=pk)
+        if solicitud.estado != SolicitudVisita.Estado.ENVIADA:
+            messages.error(request, "Esta solicitud no está en estado Enviada.")
+            return redirect("solicitudes:detalle", pk=pk)
+
+        form = RegresarSolicitudForm(request.POST)
+        if form.is_valid():
+            comentario = form.cleaned_data["comentario"]
+            
+            solicitud.cambiar_estado(
+                nuevo_estado=SolicitudVisita.Estado.CON_OBSERVACIONES,
+                usuario=request.user,
+                comentario=comentario
+            )
+
+            messages.warning(request, "La solicitud ha sido regresada al docente con observaciones.")
+            return redirect("solicitudes:detalle", pk=pk)
+        else:
+            messages.error(request, "El comentario es obligatorio para regresar la solicitud.")
+            return redirect("solicitudes:detalle", pk=pk)
+
+
+# --- TQV-77 · Recepción de solicitudes en DGTV y seguimiento ---
+from django.core.exceptions import PermissionDenied
 
 class DGTVMixin(RolRequeridoMixin):
     roles_permitidos = [Rol.Clave.DGTV, Rol.Clave.ADMIN]
 
-
 class BandejaDGTVView(DGTVMixin, ListView):
     """Solicitudes que ya firmaron los dos jefes (pendientes de recibir) y las ya recibidas."""
-
     model = SolicitudVisita
     template_name = "solicitudes/bandeja_dgtv.html"
     context_object_name = "solicitudes"
@@ -51,7 +94,6 @@ class BandejaDGTVView(DGTVMixin, ListView):
         context["total_recibidas"] = SolicitudVisita.objects.filter(estado=SolicitudVisita.Estado.RECIBIDA_DGTV).count()
         return context
 
-
 class RecibirSolicitudView(DGTVMixin, View):
     def post(self, request, pk):
         solicitud = get_object_or_404(SolicitudVisita, pk=pk)
@@ -62,10 +104,8 @@ class RecibirSolicitudView(DGTVMixin, View):
             messages.success(request, f"Solicitud {solicitud.pk} recibida. Ya puedes iniciar la gestión con la empresa.")
         return redirect("solicitudes:seguimiento", pk=solicitud.pk)
 
-
 class SeguimientoSolicitudView(DetailView):
     """Detalle con la línea de tiempo de firmas. Lo ven DGTV, los jefes, el admin y el docente dueño."""
-
     model = SolicitudVisita
     template_name = "solicitudes/seguimiento.html"
     context_object_name = "solicitud"
