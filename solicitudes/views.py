@@ -169,3 +169,33 @@ class CorregirYReenviarView(DocenteMixin, UpdateView):
         
         messages.success(self.request, "Solicitud corregida y reenviada correctamente.")
         return redirect("solicitudes:mis_solicitudes")
+
+ # --- TQV-74 · Panel del Jefe de Departamento Académico ---
+class JefeDeptoMixin(RolRequeridoMixin):
+    roles_permitidos = [Rol.Clave.JEFE_DEPTO]
+
+class BandejaJefeDeptoView(JefeDeptoMixin, ListView):
+    model = SolicitudVisita
+    template_name = "solicitudes/bandeja_jefe_depto.html"
+    context_object_name = "solicitudes"
+
+    def get_queryset(self):
+        # 1. Solo mostramos las solicitudes en estado VERIFICADA
+        qs = SolicitudVisita.objects.filter(estado=SolicitudVisita.Estado.VERIFICADA)
+        
+        # 2. Filtramos por el departamento del jefe logueado
+        if self.request.user.departamento:
+            qs = qs.filter(grupo__materia__carreras__departamento=self.request.user.departamento)
+        
+        # Evitamos duplicados si una materia está en varias carreras del mismo depto
+        return qs.distinct().select_related("grupo", "grupo__materia", "docente").order_by("-fecha_envio")
+
+class DetalleJefeDeptoView(JefeDeptoMixin, DetailView):
+    model = SolicitudVisita
+    template_name = "solicitudes/detalle_jefe_depto.html"
+    context_object_name = "solicitud"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["historial"] = self.object.historial.select_related("usuario").order_by("-fecha")
+        return context

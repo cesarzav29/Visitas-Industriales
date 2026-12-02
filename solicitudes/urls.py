@@ -15,6 +15,10 @@ urlpatterns = [
     path("mis-solicitudes/", views.MisSolicitudesView.as_view(), name="mis_solicitudes"),
     path("<int:pk>/corregir/", views.CorregirYReenviarView.as_view(), name="corregir"),
 
+    # TQV-74 · Panel del Jefe de Departamento
+    path("jefe-depto/", views.BandejaJefeDeptoView.as_view(), name="bandeja_jefe_depto"),
+    path("jefe-depto/detalle/<int:pk>/", views.DetalleJefeDeptoView.as_view(), name="detalle_jefe_depto"),
+    
     # TQV-77 · Recepción en DGTV y seguimiento
     path("dgtv/", views.BandejaDGTVView.as_view(), name="bandeja_dgtv"),
     path("<int:pk>/recibir/", views.RecibirSolicitudView.as_view(), name="recibir"),
