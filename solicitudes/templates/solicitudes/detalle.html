@@ -1,0 +1,76 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Detalle de la Solicitud #{{ solicitud.id }}</h2>
+    
+    <!-- Tarjeta de información -->
+    <div class="card mt-3">
+        <div class="card-body">
+            <p><strong>Grupo:</strong> {{ solicitud.grupo }}</p>
+            <p><strong>Número de alumnos:</strong> {{ solicitud.numero_alumnos }}</p>
+            <p><strong>Empresas:</strong> {{ solicitud.empresas }}</p>
+            <p><strong>Fecha de visita:</strong> {{ solicitud.fecha_visita }}</p>
+            <p><strong>Objetivo:</strong> {{ solicitud.objetivo }}</p>
+            <p><strong>Estado actual:</strong> <span class="badge bg-warning">{{ solicitud.get_estado_display }}</span></p>
+        </div>
+    </div>
+
+    <!-- Acciones si está Enviada -->
+    {% if solicitud.estado == 'ENVIADA' %}
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">Firmar solicitud</div>
+                <div class="card-body">
+                    <p>Al firmar, la solicitud pasará a estado "Verificada".</p>
+                    <form method="post" action="{% url 'solicitudes:firmar' solicitud.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success">Firmar y Verificar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">Regresar al docente</div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'solicitudes:regresar' solicitud.pk %}">
+                        {% csrf_token %}
+                        {{ form_regresar.as_p }}
+                        <button type="submit" class="btn btn-danger mt-2">Regresar con observaciones</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Historial -->
+    <h3 class="mt-5">Historial de la Solicitud</h3>
+    <table class="table table-bordered mt-2">
+        <thead class="table-light">
+            <tr>
+                <th>Fecha</th>
+                <th>Acción</th>
+                <th>Usuario</th>
+                <th>Comentario</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for h in historial %}
+            <tr>
+                <td>{{ h.fecha|date:"d/m/Y H:i" }}</td>
+                <td>{{ h.get_estado_nuevo_display }}</td>
+                <td>{{ h.usuario.nombre_completo }}</td>
+                <td>{{ h.comentario|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">No hay historial registrado aún.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{% url 'solicitudes:bandeja' %}" class="btn btn-secondary mt-3">Volver a la bandeja</a>
+</div>
+{% endblock %}
