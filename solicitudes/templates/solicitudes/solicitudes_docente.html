@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Mis Solicitudes</h2>
+    <table class="table table-striped mt-3">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Grupo</th>
+                <th>Fecha Visita</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for solicitud in solicitudes %}
+            <tr>
+                <td>{{ solicitud.id }}</td>
+                <td>{{ solicitud.grupo }}</td>
+                <td>{{ solicitud.fecha_visita }}</td>
+                <td>
+                    <span class="badge {% if solicitud.estado == 'ENVIADA' %}bg-primary{% elif solicitud.estado == 'CON_OBSERVACIONES' %}bg-danger{% else %}bg-secondary{% endif %}">
+                        {{ solicitud.get_estado_display }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{% url 'solicitudes:seguimiento' solicitud.pk %}" class="btn btn-sm btn-info">Ver detalle</a>
+                    
+                    {% if solicitud.estado == 'CON_OBSERVACIONES' %}
+                    <a href="{% url 'solicitudes:corregir' solicitud.pk %}" class="btn btn-sm btn-warning">Corregir y Reenviar</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5">No tienes solicitudes registradas.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

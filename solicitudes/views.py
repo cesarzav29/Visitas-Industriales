@@ -1,10 +1,11 @@
-from django.views.generic import ListView, DetailView, View
+from django.views.generic import ListView, DetailView, View, UpdateView
 from django.shortcuts import get_object_or_404, redirect
 from django.contrib import messages
+from django.urls import reverse_lazy
 from usuarios.permisos import RolRequeridoMixin
 from usuarios.models import Rol
 from .models import SolicitudVisita, HistorialEstado
-from .forms import RegresarSolicitudForm
+from .forms import RegresarSolicitudForm, EditarSolicitudForm
 
 # --- TQV-70 y TQV-71 · Panel del Jefe de Vinculación ---
 class JefeVinculacionMixin(RolRequeridoMixin):
@@ -132,3 +133,39 @@ class SeguimientoSolicitudView(DetailView):
         context["puede_recibir"] = (self.request.user.tiene_rol(Rol.Clave.DGTV, Rol.Clave.ADMIN)
                                     and solicitud.estado == SolicitudVisita.Estado.APROBADA)
         return context
+    
+class DocenteMixin(RolRequeridoMixin):
+    roles_permitidos = [Rol.Clave.DOCENTE]
+
+class MisSolicitudesView(DocenteMixin, ListView):
+    model = SolicitudVisita
+    template_name = "solicitudes/solicitudes_docente.html"
+    context_object_name = "solicitudes"
+
+    def get_queryset(self):
+        # Solo muestra las solicitudes del docente logueado
+        return SolicitudVisita.objects.filter(docente=self.request.user).order_by("-fecha_envio")
+    
+# --- TQV-72 · Reenvío por parte del docente ---
+class CorregirYReenviarView(DocenteMixin, UpdateView):
+    model = SolicitudVisita
+    form_class = EditarSolicitudForm
+    template_name = "solicitudes/corregir_solicitud.html"
+    
+    def get_queryset(self):
+        # Solo el dueño puede editar su solicitud y solo si está con observaciones
+        return SolicitudVisita.objects.filter(docente=self.request.user, estado=SolicitudVisita.Estado.CON_OBSERVACIONES)
+
+    def form_valid(self, form):
+        # 1. Guarda los cambios del formulario en la base de datos
+        self.object = form.save()
+        
+        # 2. Cambia el estado y guarda en historial
+        self.object.cambiar_estado(
+            nuevo_estado=SolicitudVisita.Estado.ENVIADA,
+            usuario=self.request.user,
+            comentario="Solicitud corregida y reenviada por el docente."
+        )
+        
+        messages.success(self.request, "Solicitud corregida y reenviada correctamente.")
+        return redirect("solicitudes:mis_solicitudes")
