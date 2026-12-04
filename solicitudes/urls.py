@@ -18,6 +18,10 @@ urlpatterns = [
     # TQV-74 · Panel del Jefe de Departamento
     path("jefe-depto/", views.BandejaJefeDeptoView.as_view(), name="bandeja_jefe_depto"),
     path("jefe-depto/detalle/<int:pk>/", views.DetalleJefeDeptoView.as_view(), name="detalle_jefe_depto"),
+
+    # TQV-75 · Acciones del Jefe de Departamento
+    path("<int:pk>/aprobar/", views.AprobarSolicitudView.as_view(), name="aprobar"),
+    path("<int:pk>/rechazar/", views.RechazarSolicitudView.as_view(), name="rechazar"),
     
     # TQV-77 · Recepción en DGTV y seguimiento
     path("dgtv/", views.BandejaDGTVView.as_view(), name="bandeja_dgtv"),
