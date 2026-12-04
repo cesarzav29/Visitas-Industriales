@@ -5,7 +5,7 @@ from django.urls import reverse_lazy
 from usuarios.permisos import RolRequeridoMixin
 from usuarios.models import Rol
 from .models import SolicitudVisita, HistorialEstado
-from .forms import RegresarSolicitudForm, EditarSolicitudForm
+from .forms import RegresarSolicitudForm, EditarSolicitudForm, RechazarSolicitudForm
 
 # --- TQV-70 y TQV-71 · Panel del Jefe de Vinculación ---
 class JefeVinculacionMixin(RolRequeridoMixin):
@@ -199,3 +199,45 @@ class DetalleJefeDeptoView(JefeDeptoMixin, DetailView):
         context = super().get_context_data(**kwargs)
         context["historial"] = self.object.historial.select_related("usuario").order_by("-fecha")
         return context
+
+# --- TQV-75 · Acciones del Jefe de Departamento ---
+class AprobarSolicitudView(JefeDeptoMixin, View):
+    def post(self, request, pk):
+        solicitud = get_object_or_404(SolicitudVisita, pk=pk)
+        
+        # Validación de seguridad: debe estar VERIFICADA
+        if solicitud.estado != SolicitudVisita.Estado.VERIFICADA:
+            messages.error(request, "Solo se pueden aprobar solicitudes en estado Verificada.")
+            return redirect("solicitudes:detalle_jefe_depto", pk=pk)
+
+        solicitud.cambiar_estado(
+            nuevo_estado=SolicitudVisita.Estado.APROBADA,
+            usuario=request.user,
+            comentario="Aprobada por el Jefe de Departamento Académico."
+        )
+        messages.success(request, "La solicitud ha sido aprobada exitosamente.")
+        return redirect("solicitudes:detalle_jefe_depto", pk=pk)
+
+class RechazarSolicitudView(JefeDeptoMixin, View):
+    def post(self, request, pk):
+        solicitud = get_object_or_404(SolicitudVisita, pk=pk)
+        
+        # Validación de seguridad: debe estar VERIFICADA
+        if solicitud.estado != SolicitudVisita.Estado.VERIFICADA:
+            messages.error(request, "Solo se pueden rechazar solicitudes en estado Verificada.")
+            return redirect("solicitudes:detalle_jefe_depto", pk=pk)
+
+        form = RechazarSolicitudForm(request.POST)
+        if form.is_valid():
+            motivo = form.cleaned_data["motivo"]
+            
+            solicitud.cambiar_estado(
+                nuevo_estado=SolicitudVisita.Estado.RECHAZADA,
+                usuario=request.user,
+                comentario=motivo
+            )
+            messages.warning(request, "La solicitud ha sido rechazada y se ha notificado al docente.")
+            return redirect("solicitudes:detalle_jefe_depto", pk=pk)
+        else:
+            messages.error(request, "El motivo del rechazo es obligatorio.")
+            return redirect("solicitudes:detalle_jefe_depto", pk=pk)
