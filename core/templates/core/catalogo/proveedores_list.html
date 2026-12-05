@@ -20,7 +20,10 @@
           <td>{{ proveedor.telefono }}</td>
           <td>{{ proveedor.correo|default:"—" }}</td>
           <td>{% if proveedor.activo %}<span class="chip chip-ok">Activo</span>{% else %}<span class="chip chip-falta">Inactivo</span>{% endif %}</td>
-          <td class="text-center"><a href="{% url 'proveedor_update' proveedor.pk %}" class="au-accion" title="Editar"><i class="bi bi-pencil-fill"></i></a></td>
+          <td class="text-center text-nowrap">
+            <a href="{% url 'proveedor_update' proveedor.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
+            <a href="{% url 'proveedor_delete' proveedor.pk %}" class="au-accion text-danger" title="Eliminar registro" aria-label="Eliminar registro"><i class="bi bi-trash-fill"></i></a>
+          </td>
         </tr>
         {% empty %}
         <tr><td colspan="6" class="text-center py-4">No hay proveedores registrados.</td></tr>
