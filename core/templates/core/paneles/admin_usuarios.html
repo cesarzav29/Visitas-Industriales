@@ -100,13 +100,13 @@
           <td>{{ u.rol.nombre|default:"Sin rol" }}</td>
           <td>{{ u.departamento.nombre|default:"—" }}</td>
           <td class="text-center text-nowrap">
-            <a href="{% url 'admin_usuario_update' u.pk %}" class="au-accion" title="Editar"><i class="bi bi-pencil-fill"></i></a>
+            <a href="{% url 'admin_usuario_update' u.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
             {% if u.pk != user.pk %}
             <form method="post" action="{% url 'admin_usuario_estado' u.pk %}" class="d-inline"
                   onsubmit="return confirm('{% if u.is_active %}¿Desactivar{% else %}¿Reactivar{% endif %} a {{ u.correo }}?');">
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
-              <button type="submit" class="au-accion" title="{% if u.is_active %}Desactivar{% else %}Reactivar{% endif %}">
+              <button type="submit" class="au-accion {% if u.is_active %}text-danger{% endif %}" title="{% if u.is_active %}Dar de baja (desactivar){% else %}Reactivar{% endif %}" aria-label="{% if u.is_active %}Eliminar visualmente: desactivar{% else %}Reactivar{% endif %}">
                 <i class="bi {% if u.is_active %}bi-trash-fill{% else %}bi-arrow-counterclockwise{% endif %}"></i>
               </button>
             </form>

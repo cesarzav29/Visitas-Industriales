@@ -92,22 +92,39 @@ class BorradoSeguroMixin:
         messages.success(self.request, "Registro eliminado.")
         return respuesta
 
+
+class MensajeGuardadoMixin:
+    """Muestra confirmación verde después de guardar cualquier alta o edición."""
+
+    mensaje_creado = "Registro creado correctamente."
+    mensaje_actualizado = "Cambios guardados correctamente."
+
+    def form_valid(self, form):
+        es_nuevo = self.object is None
+        response = super().form_valid(form)
+        mensaje = self.mensaje_creado if es_nuevo else self.mensaje_actualizado
+        messages.success(self.request, mensaje)
+        return response
+
 # --- CATÁLOGO: DEPARTAMENTOS ---
 class DepartamentoListView(CatalogoAccesoMixin, ListView):
     model = Departamento
     template_name = 'core/catalogo/departamentos_list.html'
     context_object_name = 'departamentos'
 
-class DepartamentoCreateView(CatalogoAccesoMixin, CreateView):
+class DepartamentoCreateView(MensajeGuardadoMixin, CatalogoAccesoMixin, CreateView):
+    mensaje_creado = "Departamento registrado correctamente."
     model = Departamento
     form_class = DepartamentoForm
     template_name = 'core/catalogo/form_generico.html'
+    extra_context = {'titulo_formulario': 'Registrar Departamento', 'seccion_formulario': 'Información del departamento', 'texto_boton': 'Guardar Departamento'}
     success_url = reverse_lazy('departamento_list')
 
-class DepartamentoUpdateView(CatalogoAccesoMixin, UpdateView):
+class DepartamentoUpdateView(MensajeGuardadoMixin, CatalogoAccesoMixin, UpdateView):
     model = Departamento
     form_class = DepartamentoForm
     template_name = 'core/catalogo/form_generico.html'
+    extra_context = {'titulo_formulario': 'Editar Departamento', 'seccion_formulario': 'Información del departamento', 'texto_boton': 'Guardar Cambios'}
     success_url = reverse_lazy('departamento_list')
 
 class DepartamentoDeleteView(BorradoSeguroMixin, CatalogoAccesoMixin, DeleteView):
@@ -121,16 +138,19 @@ class CarreraListView(CatalogoAccesoMixin, ListView):
     template_name = 'core/catalogo/carreras_list.html'
     context_object_name = 'carreras'
 
-class CarreraCreateView(CatalogoAccesoMixin, CreateView):
+class CarreraCreateView(MensajeGuardadoMixin, CatalogoAccesoMixin, CreateView):
+    mensaje_creado = "Carrera registrada correctamente."
     model = Carrera
     form_class = CarreraForm
     template_name = 'core/catalogo/form_generico.html'
+    extra_context = {'titulo_formulario': 'Registrar Carrera', 'seccion_formulario': 'Información de la carrera', 'texto_boton': 'Guardar Carrera'}
     success_url = reverse_lazy('carrera_list')
 
-class CarreraUpdateView(CatalogoAccesoMixin, UpdateView):
+class CarreraUpdateView(MensajeGuardadoMixin, CatalogoAccesoMixin, UpdateView):
     model = Carrera
     form_class = CarreraForm
     template_name = 'core/catalogo/form_generico.html'
+    extra_context = {'titulo_formulario': 'Editar Carrera', 'seccion_formulario': 'Información de la carrera', 'texto_boton': 'Guardar Cambios'}
     success_url = reverse_lazy('carrera_list')
 
 class CarreraDeleteView(BorradoSeguroMixin, CatalogoAccesoMixin, DeleteView):
@@ -144,16 +164,19 @@ class MateriaListView(CatalogoAccesoMixin, ListView):
     template_name = 'core/catalogo/materias_list.html'
     context_object_name = 'materias'
 
-class MateriaCreateView(CatalogoAccesoMixin, CreateView):
+class MateriaCreateView(MensajeGuardadoMixin, CatalogoAccesoMixin, CreateView):
+    mensaje_creado = "Materia registrada correctamente."
     model = Materia
     form_class = MateriaForm
     template_name = 'core/catalogo/form_generico.html'
+    extra_context = {'titulo_formulario': 'Registrar Materia', 'seccion_formulario': 'Información de la materia', 'texto_boton': 'Guardar Materia'}
     success_url = reverse_lazy('materia_list')
 
-class MateriaUpdateView(CatalogoAccesoMixin, UpdateView):
+class MateriaUpdateView(MensajeGuardadoMixin, CatalogoAccesoMixin, UpdateView):
     model = Materia
     form_class = MateriaForm
     template_name = 'core/catalogo/form_generico.html'
+    extra_context = {'titulo_formulario': 'Editar Materia', 'seccion_formulario': 'Información de la materia', 'texto_boton': 'Guardar Cambios'}
     success_url = reverse_lazy('materia_list')
 
 class MateriaDeleteView(BorradoSeguroMixin, CatalogoAccesoMixin, DeleteView):
@@ -171,16 +194,19 @@ class GrupoListView(CatalogoAccesoMixin, ListView):
         return (Grupo.objects.select_related("materia", "docente")
                 .annotate(num_alumnos=Count("inscripciones")).order_by("periodo", "clave"))
 
-class GrupoCreateView(CatalogoAccesoMixin, CreateView):
+class GrupoCreateView(MensajeGuardadoMixin, CatalogoAccesoMixin, CreateView):
+    mensaje_creado = "Grupo registrado correctamente."
     model = Grupo
     form_class = GrupoForm
     template_name = 'core/catalogo/form_generico.html'
+    extra_context = {'titulo_formulario': 'Registrar Grupo', 'seccion_formulario': 'Información del grupo', 'texto_boton': 'Guardar Grupo'}
     success_url = reverse_lazy('grupo_list')
 
-class GrupoUpdateView(CatalogoAccesoMixin, UpdateView):
+class GrupoUpdateView(MensajeGuardadoMixin, CatalogoAccesoMixin, UpdateView):
     model = Grupo
     form_class = GrupoForm
     template_name = 'core/catalogo/form_generico.html'
+    extra_context = {'titulo_formulario': 'Editar Grupo', 'seccion_formulario': 'Información del grupo', 'texto_boton': 'Guardar Cambios'}
     success_url = reverse_lazy('grupo_list')
 
 class GrupoDeleteView(BorradoSeguroMixin, CatalogoAccesoMixin, DeleteView):
@@ -199,19 +225,22 @@ class OperadorListView(OperadorAccesoMixin, ListView):
     def get_queryset(self):
         return Operador.objects.select_related("usuario")
 
-class OperadorCreateView(OperadorAccesoMixin, CreateView):
+class OperadorCreateView(MensajeGuardadoMixin, OperadorAccesoMixin, CreateView):
+    mensaje_creado = "Operador registrado correctamente."
     model = Operador
     form_class = OperadorForm
     template_name = "core/catalogo/form_generico.html"
+    extra_context = {'titulo_formulario': 'Registrar Operador', 'seccion_formulario': 'Información del operador', 'texto_boton': 'Guardar Operador'}
     success_url = reverse_lazy("operador_list")
 
-class OperadorUpdateView(OperadorAccesoMixin, UpdateView):
+class OperadorUpdateView(MensajeGuardadoMixin, OperadorAccesoMixin, UpdateView):
     model = Operador
     form_class = OperadorForm
     template_name = "core/catalogo/form_generico.html"
+    extra_context = {'titulo_formulario': 'Editar Operador', 'seccion_formulario': 'Información del operador', 'texto_boton': 'Guardar Cambios'}
     success_url = reverse_lazy("operador_list")
 
-class OperadorDeleteView(OperadorAccesoMixin, DeleteView):
+class OperadorDeleteView(BorradoSeguroMixin, OperadorAccesoMixin, DeleteView):
     model = Operador
     template_name = "core/catalogo/confirm_delete.html"
     success_url = reverse_lazy("operador_list")
@@ -272,10 +301,11 @@ class UsuarioCreateView(UsuarioAdminMixin, CreateView):
     model = Usuario
     form_class = UsuarioForm
     template_name = "core/paneles/admin_form_generico.html"
+    extra_context = {'titulo_formulario': 'Registrar Usuario', 'seccion_formulario': 'Información de la cuenta', 'texto_boton': 'Crear Usuario'}
     success_url = reverse_lazy("admin_usuarios")
 
     def form_valid(self, form):
-        messages.success(self.request, f"Usuario {form.instance.correo} creado.")
+        messages.success(self.request, "Usuario registrado correctamente.")
         return super().form_valid(form)
 
 
@@ -283,6 +313,7 @@ class UsuarioUpdateView(UsuarioAdminMixin, UpdateView):
     model = Usuario
     form_class = UsuarioForm
     template_name = "core/paneles/admin_form_generico.html"
+    extra_context = {'titulo_formulario': 'Editar Usuario', 'seccion_formulario': 'Información de la cuenta', 'texto_boton': 'Guardar Cambios'}
     success_url = reverse_lazy("admin_usuarios")
 
     def form_valid(self, form):
@@ -324,6 +355,7 @@ class RolUpdateView(UsuarioAdminMixin, UpdateView):
     model = Rol
     form_class = RolForm
     template_name = "core/paneles/admin_form_generico.html"
+    extra_context = {'titulo_formulario': 'Editar Rol', 'seccion_formulario': 'Información del rol', 'texto_boton': 'Guardar Cambios'}
     success_url = reverse_lazy("admin_roles")
 
 
@@ -388,7 +420,7 @@ class AlumnoCreateView(CatalogoAccesoMixin, CreateView):
     success_url = reverse_lazy("alumno_list")
 
     def form_valid(self, form):
-        messages.success(self.request, f"Alumno {form.instance.no_control} registrado.")
+        messages.success(self.request, "Alumno registrado correctamente.")
         return super().form_valid(form)
 
 
@@ -501,17 +533,20 @@ class UnidadListView(OperadorAccesoMixin, ListView):
     context_object_name = "unidades"
 
 
-class UnidadCreateView(OperadorAccesoMixin, CreateView):
+class UnidadCreateView(MensajeGuardadoMixin, OperadorAccesoMixin, CreateView):
+    mensaje_creado = "Unidad registrada correctamente."
     model = Unidad
     form_class = UnidadForm
     template_name = "core/catalogo/form_generico.html"
+    extra_context = {'titulo_formulario': 'Registrar Unidad', 'seccion_formulario': 'Información de la unidad', 'texto_boton': 'Guardar Unidad'}
     success_url = reverse_lazy("unidad_list")
 
 
-class UnidadUpdateView(OperadorAccesoMixin, UpdateView):
+class UnidadUpdateView(MensajeGuardadoMixin, OperadorAccesoMixin, UpdateView):
     model = Unidad
     form_class = UnidadForm
     template_name = "core/catalogo/form_generico.html"
+    extra_context = {'titulo_formulario': 'Editar Unidad', 'seccion_formulario': 'Información de la unidad', 'texto_boton': 'Guardar Cambios'}
     success_url = reverse_lazy("unidad_list")
 
 
@@ -521,15 +556,30 @@ class ProveedorListView(OperadorAccesoMixin, ListView):
     context_object_name = "proveedores"
 
 
-class ProveedorCreateView(OperadorAccesoMixin, CreateView):
+class ProveedorCreateView(MensajeGuardadoMixin, OperadorAccesoMixin, CreateView):
+    mensaje_creado = "Proveedor registrado correctamente."
     model = ProveedorTransporte
     form_class = ProveedorTransporteForm
     template_name = "core/catalogo/form_generico.html"
+    extra_context = {'titulo_formulario': 'Registrar Proveedor', 'seccion_formulario': 'Información del proveedor', 'texto_boton': 'Guardar Proveedor'}
     success_url = reverse_lazy("proveedor_list")
 
 
-class ProveedorUpdateView(OperadorAccesoMixin, UpdateView):
+class ProveedorUpdateView(MensajeGuardadoMixin, OperadorAccesoMixin, UpdateView):
     model = ProveedorTransporte
     form_class = ProveedorTransporteForm
     template_name = "core/catalogo/form_generico.html"
+    extra_context = {'titulo_formulario': 'Editar Proveedor', 'seccion_formulario': 'Información del proveedor', 'texto_boton': 'Guardar Cambios'}
+    success_url = reverse_lazy("proveedor_list")
+
+
+class UnidadDeleteView(BorradoSeguroMixin, OperadorAccesoMixin, DeleteView):
+    model = Unidad
+    template_name = "core/catalogo/confirm_delete.html"
+    success_url = reverse_lazy("unidad_list")
+
+
+class ProveedorDeleteView(BorradoSeguroMixin, OperadorAccesoMixin, DeleteView):
+    model = ProveedorTransporte
+    template_name = "core/catalogo/confirm_delete.html"
     success_url = reverse_lazy("proveedor_list")

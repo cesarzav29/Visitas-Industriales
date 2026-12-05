@@ -32,8 +32,8 @@
                         </a>
                     </td>
                     <td>
-                        <a href="{% url 'grupo_update' grupo.pk %}" class="btn btn-sm btn-warning">Editar</a>
-                        <a href="{% url 'grupo_delete' grupo.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                        <a href="{% url 'grupo_update' grupo.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
+                        <a href="{% url 'grupo_delete' grupo.pk %}" class="au-accion text-danger" title="Eliminar registro" aria-label="Eliminar registro"><i class="bi bi-trash-fill"></i></a>
                     </td>
                 </tr>
                 {% empty %}

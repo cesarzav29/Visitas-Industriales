@@ -1,50 +1,56 @@
 {% extends 'core/base.html' %}
-
 {% block content %}
-{# TQV-34 · Alta y edición de alumno #}
-{% include 'core/catalogo/_estilos_tabla.html' %}
 <style>
-  .au-form { padding: 24px 28px; }
-  .grupos-lista { max-height: 260px; overflow-y: auto; border: 1px solid #dbe3ec; border-radius: 10px; padding: 10px 14px; }
-  .grupos-lista > div { padding: 3px 0; }
-  .grupos-lista input { margin-right: 8px; }
+  .vi-form-page{max-width:920px;margin:28px auto 42px}.vi-form-title{color:#063d6f;font-size:1.45rem;font-weight:800;margin:0 0 22px 6px}
+  .vi-form-card{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 12px 28px rgba(6,42,78,.20)}
+  .vi-form-head{display:flex;align-items:center;gap:14px;padding:17px 24px;color:#fff;background:#155795;box-shadow:0 3px 7px #0003}
+  .vi-form-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;background:#ffffff24;font-size:1.2rem}
+  .vi-form-head h2{color:#fff!important;font-size:1.08rem!important;margin:0!important;font-weight:750!important}
+  .vi-form-head p{color:#ffffffd9!important;font-size:.78rem;margin:3px 0 0!important;font-weight:400!important}
+  .vi-form-body{padding:25px 34px 22px}.vi-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px}
+  .vi-field{min-width:0}.vi-wide{grid-column:1/-1}.vi-field label{display:block;color:#263746;font-size:.83rem;font-weight:700;margin:0 0 7px}
+  .vi-field input:not([type=checkbox]),.vi-field select,.vi-field textarea{width:100%;min-height:42px;padding:9px 12px;border:1px solid #d6dce3;border-radius:8px;box-shadow:0 2px 4px #0002;font-size:.88rem}
+  .vi-help{color:#74808c;font-size:.72rem;margin-top:5px}.vi-error{color:#b42318;font-size:.76rem;margin-top:5px}
+  .vi-check-panel{grid-column:1/-1;display:flex;gap:12px;padding:13px 15px;border:1px solid #dce5ee;border-radius:10px;background:#f5f9fc}
+  .vi-check-panel input{width:18px;height:18px;margin:2px 0 0;accent-color:#155795}.vi-check-panel label{margin:0;font-weight:700}
+  .grupos-lista{max-height:260px;overflow-y:auto;border:1px solid #dbe3ec;border-radius:10px;padding:10px 14px;background:#fff}
+  .grupos-lista>div{padding:4px 0}.grupos-lista input{margin-right:8px}
+  .vi-separator{border:0;border-top:1px solid #e4e8ed;margin:22px 0 18px}
+  .vi-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.vi-note{color:#7a8490;font-size:.72rem;margin:0}
+  .vi-actions{display:flex;gap:10px}.vi-btn-cancel{background:#fff!important;color:#596575!important;border:1px solid #d5dbe2!important}.vi-btn-save{background:#155795!important;color:#fff!important}
+  @media(max-width:650px){.vi-form-page{margin:16px auto}.vi-form-body{padding:20px 18px}.vi-fields{grid-template-columns:1fr}.vi-wide,.vi-check-panel{grid-column:1}.vi-footer{align-items:stretch;flex-direction:column}.vi-actions .btn{flex:1}}
 </style>
-
-<h1 class="au-titulo">{% if object %}Editar alumno {{ object.no_control }}{% else %}Nuevo alumno{% endif %}</h1>
-
-<form method="post" class="au-card au-form" novalidate>
-  {% csrf_token %}
-  {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
-
-  <div class="row g-3">
-    {% for campo in form %}
-      {% if campo.name == 'grupos' %}
-      <div class="col-12">
-        <label class="form-label">{{ campo.label }}</label>
-        <div class="grupos-lista">
-          {% for opcion in campo %}<div>{{ opcion.tag }} {{ opcion.choice_label }}</div>
-          {% empty %}<span class="text-secondary">Todavía no hay grupos registrados.</span>{% endfor %}
+<div class="vi-form-page">
+  <h1 class="vi-form-title">{% if object %}Editar Alumno {{ object.no_control }}{% else %}Registrar Alumno{% endif %}</h1>
+  <section class="vi-form-card">
+    <header class="vi-form-head"><div class="vi-form-icon"><i class="bi bi-person-vcard"></i></div><div><h2>Información del alumno</h2><p>Completa los datos académicos y de contacto del alumno.</p></div></header>
+    <div class="vi-form-body">
+      <form method="post" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="vi-fields">
+          {% for campo in form %}
+            {% if campo.name == 'grupos' %}
+              <div class="vi-field vi-wide"><label>{{ campo.label }}</label><div class="grupos-lista">
+                {% for opcion in campo %}<div>{{ opcion.tag }} {{ opcion.choice_label }}</div>{% empty %}<span class="text-secondary">Todavía no hay grupos registrados.</span>{% endfor %}
+              </div><div class="vi-help">Solo los alumnos inscritos en el grupo pueden ir a su visita.</div>
+              {% for error in campo.errors %}<div class="vi-error">{{ error }}</div>{% endfor %}</div>
+            {% elif campo.field.widget.input_type == "checkbox" %}
+              <div class="vi-check-panel">{{ campo }}<div><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{% for error in campo.errors %}<div class="vi-error">{{ error }}</div>{% endfor %}</div></div>
+            {% else %}
+              <div class="vi-field {% if campo.name == 'carrera' or campo.name == 'no_seguro_facultativo' %}vi-wide{% endif %}">
+                <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} *{% endif %}</label>{{ campo }}
+                {% if campo.name == 'no_seguro_facultativo' %}<div class="vi-help">Sin NSS el alumno no puede ir a la visita (lista de asistencia -06).</div>{% endif %}
+                {% if campo.help_text %}<div class="vi-help">{{ campo.help_text }}</div>{% endif %}
+                {% for error in campo.errors %}<div class="vi-error">{{ error }}</div>{% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
         </div>
-        <div class="form-text">Solo los alumnos inscritos en el grupo pueden ir a su visita.</div>
-      </div>
-      {% elif campo.name == 'activo' %}
-      <div class="col-12 form-check ms-2">
-        {{ campo }} <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-      </div>
-      {% else %}
-      <div class="col-md-{% if campo.name == 'carrera' %}8{% elif campo.name == 'sexo' %}4{% else %}6{% endif %}">
-        <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label|capfirst }}</label>
-        {{ campo }}
-        {% if campo.name == 'no_seguro_facultativo' %}<div class="form-text">Sin NSS el alumno no puede ir a la visita (lista de asistencia -06).</div>{% endif %}
-        {% for error in campo.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
-      </div>
-      {% endif %}
-    {% endfor %}
-  </div>
-
-  <div class="d-flex justify-content-end gap-2 mt-4">
-    <a href="{% url 'alumno_list' %}" class="btn btn-borde">Cancelar</a>
-    <button type="submit" class="btn btn-azul">Guardar</button>
-  </div>
-</form>
+        <hr class="vi-separator"><div class="vi-footer"><p class="vi-note">* Campos obligatorios</p><div class="vi-actions">
+          <a href="{% url 'alumno_list' %}" class="btn vi-btn-cancel">Cancelar</a><button type="submit" class="btn vi-btn-save">Guardar Cambios</button>
+        </div></div>
+      </form>
+    </div>
+  </section>
+</div>
 {% endblock %}
