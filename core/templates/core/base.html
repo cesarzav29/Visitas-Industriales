@@ -97,9 +97,20 @@
             .main-content::before { left: 0; }
         }
         
+        .main-content .alert-success { background:#d1e7dd; color:#0f5132; border:1px solid #a3cfbb; border-radius:10px; font-weight:600; }
         /* Tarjetas de estadísticas */
         .stat-card { border-radius: 15px; background: white; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
         .stat-number { font-size: 2.5rem; font-weight: bold; color: #1e3a8a; }
+
+        /* Selector múltiple con búsqueda y casillas */
+        .vi-multiselect { border:1px solid #d6dce3; border-radius:10px; padding:10px; background:#fff; box-shadow:0 2px 4px rgba(0,0,0,.06); }
+        .vi-multiselect-search { width:100%; border:1px solid #d6dce3; border-radius:8px; padding:8px 10px; margin-bottom:8px; }
+        .vi-multiselect-options { max-height:230px; overflow:auto; display:flex; flex-direction:column; gap:2px; }
+        .vi-multiselect-option { display:flex; align-items:flex-start; gap:8px; padding:6px 7px; border-radius:7px; color:#263746; font-size:.86rem; cursor:pointer; }
+        .vi-multiselect-option:hover { background:#f2f6fa; }
+        .vi-multiselect-option input { margin-top:3px; accent-color:#155795; }
+        .vi-multiselect-count { color:#64748b; font-size:.74rem; margin-top:7px; }
+        .grupos-buscador { width:100%; border:1px solid #d6dce3; border-radius:8px; padding:8px 10px; margin-bottom:8px; }
     </style>
 </head>
 <body>
@@ -120,6 +131,7 @@
         <a href="{% url 'materia_list' %}"><i class="bi bi-book me-2"></i> Materias</a>
         <a href="{% url 'grupo_list' %}"><i class="bi bi-people me-2"></i> Grupos</a>
         <a href="{% url 'alumno_list' %}"><i class="bi bi-person-vcard me-2"></i> Alumnos</a>
+        <a href="{% url 'solicitudes:bandeja_dgtv' %}"><i class="bi bi-inbox me-2"></i> Solicitudes</a>
         {% endif %}
         {% if user.rol.clave == 'REC_MATERIALES' or user.rol.clave == 'ADMIN' or user.is_superuser %}
         <a href="{% url 'operador_list' %}"><i class="bi bi-person-badge me-2"></i> Operadores</a>
@@ -170,5 +182,89 @@
 
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // Oculta automáticamente los mensajes de confirmación después de unos segundos.
+      document.querySelectorAll('.alert-success').forEach(function(alert) {
+        window.setTimeout(function() {
+          if (!alert.isConnected) return;
+          if (window.bootstrap && bootstrap.Alert) { bootstrap.Alert.getOrCreateInstance(alert).close(); }
+          else { alert.remove(); }
+        }, 4000);
+      });
+
+      // Convierte cada <select multiple> en un selector con buscador y checkbox.
+      document.querySelectorAll('select[multiple]').forEach(function(select) {
+        if (select.dataset.viEnhanced === '1') return;
+        select.dataset.viEnhanced = '1';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'vi-multiselect';
+        const search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'vi-multiselect-search';
+        search.placeholder = 'Buscar opción...';
+        search.setAttribute('aria-label', 'Buscar opciones');
+        const options = document.createElement('div');
+        options.className = 'vi-multiselect-options';
+        const count = document.createElement('div');
+        count.className = 'vi-multiselect-count';
+        const rows = [];
+        Array.from(select.options).forEach(function(option, index) {
+          const label = document.createElement('label');
+          label.className = 'vi-multiselect-option';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = option.value;
+          checkbox.checked = option.selected;
+          checkbox.disabled = option.disabled;
+          const text = document.createElement('span');
+          text.textContent = option.text;
+          checkbox.addEventListener('change', function() {
+            option.selected = checkbox.checked;
+            select.dispatchEvent(new Event('change', {bubbles:true}));
+            updateCount();
+          });
+          label.append(checkbox, text);
+          options.appendChild(label);
+          rows.push({label:label, text:option.text.toLocaleLowerCase('es')});
+        });
+        function updateCount() {
+          const n = Array.from(select.options).filter(o => o.selected).length;
+          count.textContent = n + (n === 1 ? ' opción seleccionada' : ' opciones seleccionadas');
+        }
+        search.addEventListener('input', function() {
+          const q = search.value.trim().toLocaleLowerCase('es');
+          rows.forEach(row => row.label.hidden = !row.text.includes(q));
+        });
+        select.addEventListener('change', function() {
+          Array.from(options.querySelectorAll('input[type=checkbox]')).forEach((cb, i) => cb.checked = select.options[i].selected);
+          updateCount();
+        });
+        wrapper.append(search, options, count);
+        select.insertAdjacentElement('afterend', wrapper);
+        select.style.display = 'none';
+        select.required = false; // La validación definitiva la realiza Django en el servidor.
+        updateCount();
+      });
+
+      // Añade búsqueda a la lista de grupos del formulario de alumnos.
+      document.querySelectorAll('.grupos-lista').forEach(function(list) {
+        const search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'grupos-buscador';
+        search.placeholder = 'Buscar grupo...';
+        search.setAttribute('aria-label', 'Buscar grupo');
+        search.addEventListener('input', function() {
+          const q = search.value.trim().toLocaleLowerCase('es');
+          Array.from(list.children).forEach(function(row) {
+            row.hidden = !row.textContent.toLocaleLowerCase('es').includes(q);
+          });
+        });
+        list.parentNode.insertBefore(search, list);
+      });
+    });
+    </script>
+
 </body>
 </html>

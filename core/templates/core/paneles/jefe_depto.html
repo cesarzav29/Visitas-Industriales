@@ -13,7 +13,7 @@
             <div class="card-body">
                 <h5 class="card-title text-primary">Solicitudes Pendientes</h5>
                 <p class="card-text">Revisa las solicitudes de visitas enviadas por los docentes de tu área.</p>
-                <span class="btn btn-primary disabled" aria-disabled="true">Ver Bandeja de Entrada</span> <span class="badge bg-secondary align-middle">Próximamente</span>
+                <a href="{% url 'solicitudes:bandeja_jefe_depto' %}" class="btn btn-primary">Ver Bandeja de Entrada</a>
             </div>
         </div>
     </div>

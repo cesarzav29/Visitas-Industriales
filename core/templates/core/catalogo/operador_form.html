@@ -1,24 +1,91 @@
 {% extends 'core/base.html' %}
+
 {% block content %}
-<h2>{% if object %}Editar operador{% else %}Registrar operador{% endif %}</h2>
-<div class="alert alert-info mt-3">{{ form.area_adscripcion }}</div>
-<div class="card"><div class="card-body">
-    <form method="post" id="operador-form">
+<style>
+  .vi-form-page { max-width: 920px; margin: 28px auto 42px; }
+  .vi-form-title { color:#063d6f; font-size:1.45rem; font-weight:800; margin:0 0 22px 6px; }
+  .vi-form-card { background:#fff; border:0; border-radius:24px; overflow:hidden; box-shadow:0 12px 28px rgba(6,42,78,.20); }
+  .vi-form-head { display:flex; align-items:center; gap:14px; padding:17px 24px; color:#fff; background:#155795; box-shadow:0 3px 7px rgba(0,0,0,.18); }
+  .vi-form-icon { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:10px; background:rgba(255,255,255,.14); font-size:1.2rem; }
+  .vi-form-head h2 { color:#fff!important; font-size:1.08rem!important; margin:0!important; font-weight:750!important; }
+  .vi-form-head p { color:rgba(255,255,255,.85)!important; font-size:.78rem; margin:3px 0 0!important; font-weight:400!important; }
+  .vi-form-body { padding:25px 34px 22px; }
+  .vi-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 28px; }
+  .vi-field { min-width:0; }
+  .vi-field-wide { grid-column:1/-1; }
+  .vi-field label { display:block; color:#263746; font-size:.83rem; font-weight:700; margin:0 0 7px; }
+  .vi-field input:not([type=checkbox]), .vi-field select, .vi-field textarea {
+    display:block; width:100%; min-height:42px; padding:9px 12px; border:1px solid #d6dce3;
+    border-radius:8px; background:#fff; color:#263746; box-shadow:0 2px 4px rgba(0,0,0,.10);
+    font-size:.88rem;
+  }
+  .vi-field textarea { min-height:100px; resize:vertical; }
+  .vi-field input:focus, .vi-field select:focus, .vi-field textarea:focus { border-color:#4386c4; outline:0; box-shadow:0 0 0 3px rgba(21,87,149,.13); }
+  .vi-help { color:#74808c; font-size:.72rem; margin-top:5px; }
+  .vi-error { color:#b42318; font-size:.76rem; margin-top:5px; }
+  .vi-check-panel { grid-column:1/-1; display:flex; align-items:flex-start; gap:12px; padding:13px 15px; border:1px solid #dce5ee; border-radius:10px; background:#f5f9fc; }
+  .vi-check-panel input[type=checkbox] { width:18px; height:18px; margin:2px 0 0; accent-color:#155795; }
+  .vi-check-panel label { margin:0; }
+  .vi-check-panel .vi-help { margin-top:3px; }
+  .vi-form-separator { border:0; border-top:1px solid #e4e8ed; margin:22px 0 18px; }
+  .vi-form-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .vi-required-note { color:#7a8490; font-size:.72rem; margin:0; }
+  .vi-actions { display:flex; justify-content:flex-end; gap:10px; }
+  .vi-btn-cancel { background:#fff!important; color:#596575!important; border:1px solid #d5dbe2!important; }
+  .vi-btn-save { background:#155795!important; color:#fff!important; }
+  .vi-btn-save:hover { background:#0d4377!important; }
+  @media(max-width:650px) { .vi-form-page{margin:16px auto 28px}.vi-form-body{padding:20px 18px}.vi-fields{grid-template-columns:1fr;gap:16px}.vi-field-wide,.vi-check-panel{grid-column:1}.vi-form-footer{align-items:stretch;flex-direction:column}.vi-actions{width:100%}.vi-actions .btn{flex:1} }
+</style>
+
+<div class="vi-form-page">
+  <h1 class="vi-form-title">{{ titulo_formulario|default:"Registrar / editar registro" }}</h1>
+  <section class="vi-form-card">
+    <header class="vi-form-head">
+      <div class="vi-form-icon"><i class="bi bi-clipboard2-check"></i></div>
+      <div>
+        <h2>{{ seccion_formulario|default:"Información del registro" }}</h2>
+      </div>
+    </header>
+    <div class="vi-form-body">
+      <form method="post" id="operador-form" novalidate>
         {% csrf_token %}
-        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-        {% for campo in form %}
-        <div class="mb-3"
-             {% if campo.name == 'usuario' %}data-tipo="INTERNO"{% if form.tipo_actual == 'EXTERNO' %} hidden{% endif %}
-             {% elif campo.name == 'nombre_externo' or campo.name == 'telefono_externo' or campo.name == 'proveedor' %}data-tipo="EXTERNO"{% if form.tipo_actual != 'EXTERNO' %} hidden{% endif %}{% endif %}>
-            <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-            {{ campo }}
-            {% for error in campo.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+        <div class="alert alert-info">{{ form.area_adscripcion }}</div>
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="vi-fields">
+          {% for field in form %}
+            {% if field.field.widget.input_type == "checkbox" %}
+              <div class="vi-check-panel">
+                {{ field }}
+                <div>
+                  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {% if field.help_text %}<div class="vi-help">{{ field.help_text }}</div>{% endif %}
+                  {% for error in field.errors %}<div class="vi-error">{{ error }}</div>{% endfor %}
+                </div>
+              </div>
+            {% else %}
+              <div {% if field.name == 'usuario' %}data-tipo="INTERNO"{% if form.tipo_actual == 'EXTERNO' %} hidden{% endif %}
+                   {% elif field.name == 'nombre_externo' or field.name == 'telefono_externo' or field.name == 'proveedor' %}data-tipo="EXTERNO"{% if form.tipo_actual != 'EXTERNO' %} hidden{% endif %}{% endif %}
+                   class="vi-field {% if field.name == 'carreras' or field.name == 'descripcion' %}vi-field-wide{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="vi-help">{{ field.help_text }}</div>{% endif %}
+                {% for error in field.errors %}<div class="vi-error">{{ error }}</div>{% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
         </div>
-        {% endfor %}
-        <button type="submit" class="btn btn-primary">Guardar</button>
-        <a href="{% url 'operador_list' %}" class="btn btn-secondary">Cancelar</a>
-    </form>
-</div></div>
+        <hr class="vi-form-separator">
+        <div class="vi-form-footer">
+          <p class="vi-required-note">* Campos obligatorios</p>
+          <div class="vi-actions">
+            <a href="javascript:history.back()" class="btn vi-btn-cancel">Cancelar</a>
+            <button type="submit" class="btn vi-btn-save">{{ texto_boton|default:"Guardar registro" }}</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
 <script>
 (() => {
     const formulario = document.getElementById('operador-form');

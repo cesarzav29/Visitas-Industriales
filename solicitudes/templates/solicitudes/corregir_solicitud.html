@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% block content %}
+<style>
+  .vi-form-page{max-width:920px;margin:28px auto 42px}.vi-form-title{color:#063d6f;font-size:1.45rem;font-weight:800;margin:0 0 22px 6px}
+  .vi-form-card{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 12px 28px rgba(6,42,78,.20)}
+  .vi-form-head{display:flex;align-items:center;gap:14px;padding:17px 24px;color:#fff;background:#155795}
+  .vi-form-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;background:#ffffff24}
+  .vi-form-head h2{color:#fff!important;font-size:1.08rem!important;margin:0!important}.vi-form-head p{color:#ffffffd9!important;font-size:.78rem;margin:3px 0 0!important}
+  .vi-form-body{padding:25px 34px}.vi-field label{display:block;color:#263746;font-size:.83rem;font-weight:700;margin:0 0 7px}
+  .vi-field input,.vi-field select,.vi-field textarea{width:100%;min-height:42px;padding:9px 12px;border:1px solid #d6dce3;border-radius:8px;box-shadow:0 2px 4px #0002}
+  .vi-field textarea{min-height:100px}.vi-help{color:#74808c;font-size:.72rem;margin-top:5px}.vi-error{color:#b42318;font-size:.76rem}
+  .vi-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}.vi-btn-cancel{background:#fff!important;color:#596575!important;border:1px solid #d5dbe2!important}.vi-btn-save{background:#155795!important;color:#fff!important}
+  .vi-observaciones{border-radius:12px;border:1px solid #f2d28b;background:#fff8e8;color:#664b16;padding:14px 16px;margin-bottom:20px}
+  @media(max-width:650px){.vi-form-body{padding:20px 18px}.vi-footer{flex-direction:column}.vi-footer .btn{width:100%}}
+</style>
+<div class="vi-form-page">
+  <h1 class="vi-form-title">Corregir solicitud #{{ object.id }}</h1>
+  <section class="vi-form-card">
+    <header class="vi-form-head"><div class="vi-form-icon"><i class="bi bi-clipboard2-check"></i></div><div><h2>Información de la solicitud</h2><p>Revisa las observaciones, actualiza los datos y vuelve a enviar la solicitud.</p></div></header>
+    <div class="vi-form-body">
+      <div class="vi-observaciones"><strong>Observaciones del Jefe de Vinculación:</strong><br>{{ object.historial.last.comentario }}</div>
+      <form method="post" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="row g-3">{% for field in form %}
+          <div class="{% if field.name == 'empresas' or field.name == 'objetivo' %}col-12{% else %}col-md-6{% endif %} vi-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}
+            {% if field.help_text %}<div class="vi-help">{{ field.help_text }}</div>{% endif %}
+            {% for error in field.errors %}<div class="vi-error">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}</div>
+        <div class="vi-footer"><a href="{% url 'solicitudes:mis_solicitudes' %}" class="btn vi-btn-cancel">Cancelar</a><button type="submit" class="btn vi-btn-save">Guardar cambios y reenviar</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}
