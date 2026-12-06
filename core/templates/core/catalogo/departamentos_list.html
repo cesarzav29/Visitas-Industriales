@@ -24,8 +24,8 @@
                     <td>{{ depto.nombre }}</td>
                     <td>{{ depto.descripcion|default:"-" }}</td>
                     <td>
-                        <a href="{% url 'departamento_update' depto.pk %}" class="btn btn-sm btn-warning">Editar</a>
-                        <a href="{% url 'departamento_delete' depto.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                        <a href="{% url 'departamento_update' depto.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
+                        <a href="{% url 'departamento_delete' depto.pk %}" class="au-accion text-danger" title="Eliminar registro" aria-label="Eliminar registro"><i class="bi bi-trash-fill"></i></a>
                     </td>
                 </tr>
                 {% empty %}
