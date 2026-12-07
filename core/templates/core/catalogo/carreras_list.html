@@ -24,8 +24,8 @@
                     <td>{{ carrera.nombre }}</td>
                     <td>{{ carrera.departamento.nombre }}</td> <!-- Aquí se ve la relación -->
                     <td>
-                        <a href="{% url 'carrera_update' carrera.pk %}" class="btn btn-sm btn-warning">Editar</a>
-                        <a href="{% url 'carrera_delete' carrera.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                        <a href="{% url 'carrera_update' carrera.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
+                        <a href="{% url 'carrera_delete' carrera.pk %}" class="au-accion text-danger" title="Eliminar registro" aria-label="Eliminar registro"><i class="bi bi-trash-fill"></i></a>
                     </td>
                 </tr>
                 {% empty %}

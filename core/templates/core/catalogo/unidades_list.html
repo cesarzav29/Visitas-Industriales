@@ -19,7 +19,10 @@
           <td>{{ unidad.descripcion }}</td>
           <td class="text-center">{{ unidad.capacidad }} pasajeros</td>
           <td>{% if unidad.activa %}<span class="chip chip-ok">Disponible</span>{% else %}<span class="chip chip-falta">Fuera de servicio</span>{% endif %}</td>
-          <td class="text-center"><a href="{% url 'unidad_update' unidad.pk %}" class="au-accion" title="Editar"><i class="bi bi-pencil-fill"></i></a></td>
+          <td class="text-center text-nowrap">
+            <a href="{% url 'unidad_update' unidad.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
+            <a href="{% url 'unidad_delete' unidad.pk %}" class="au-accion text-danger" title="Eliminar registro" aria-label="Eliminar registro"><i class="bi bi-trash-fill"></i></a>
+          </td>
         </tr>
         {% empty %}
         <tr><td colspan="5" class="text-center py-4">No hay unidades registradas.</td></tr>

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Alumno, Departamento, Carrera, Inscripcion, Materia, Grupo, ProveedorTransporte, Unidad
+from .models import Alumno, Empresa, Departamento, Carrera, Inscripcion, Materia, Grupo, ProveedorTransporte, Unidad
 
 @admin.register(Departamento)
 class DepartamentoAdmin(admin.ModelAdmin):
@@ -51,3 +51,8 @@ class UnidadAdmin(admin.ModelAdmin):
 class ProveedorTransporteAdmin(admin.ModelAdmin):
     list_display = ("nombre", "contacto", "telefono", "activo")
     search_fields = ("nombre", "contacto")
+
+@admin.register(Empresa)
+class EmpresaAdmin(admin.ModelAdmin):
+    list_display = ("id", "nombre", "cupo_maximo")
+    search_fields = ("nombre",)

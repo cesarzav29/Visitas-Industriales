@@ -1,0 +1,38 @@
+CAMBIOS INCLUIDOS - SEGUNDA SOLICITUD
+
+1. Acciones de edición y eliminación:
+   - Se estandarizaron los iconos de lápiz y bote de basura en Departamentos, Carreras,
+     Materias, Grupos, Operadores, Unidades y Proveedores.
+   - Usuarios y Alumnos conservan su comportamiento seguro actual: el icono de basura
+     desactiva o da de baja el registro (no lo borra físicamente), y permite reactivarlo.
+   - Se agregaron rutas y vistas de eliminación para Operadores, Unidades y Proveedores.
+   - En Solicitudes se conserva el flujo de seguimiento/recepción y corrección por docente;
+     no se agregó borrado arbitrario porque una solicitud forma parte del flujo de autorización
+     y trazabilidad del sistema.
+
+2. Selección múltiple:
+   - Los campos select[multiple] ahora muestran buscador y casillas.
+   - La selección de grupos de alumnos incluye buscador y conserva las casillas existentes.
+
+3. Mensajes:
+   - Las altas y ediciones muestran mensajes verdes de confirmación.
+   - Se conservan los mensajes de confirmación ya existentes para Usuarios, Alumnos y Solicitudes.
+
+4. No se agregaron ni eliminaron campos de los ModelForms ni se modificó el esquema de base
+   de datos. No se requieren migraciones.
+
+Validación realizada:
+   - Se ejecutó compileall para comprobar sintaxis de los módulos Python.
+   - Ejecutar en el entorno local: python manage.py check
+   - Después, probar altas, ediciones y eliminaciones en el navegador.
+
+
+CAMBIOS ADICIONALES - TERCERA SOLICITUD
+
+1. Los selectores de selección múltiple ahora muestran sus casillas en una lista vertical.
+2. Los mensajes verdes de confirmación se cierran automáticamente después de 4 segundos.
+3. Se eliminó la leyenda "Completa los campos para mantener un registro claro y ordenado." de los formularios genéricos y de administración.
+4. Se ajustaron los títulos de registro y edición a formato de título (por ejemplo, "Registrar Materia" y "Editar Materia").
+5. Los botones de guardado identifican el registro correspondiente (por ejemplo, "Guardar Materia" y "Guardar Departamento"). El botón de alta de usuario conserva "Crear Usuario".
+
+Validación adicional: python -m compileall -q . completado correctamente. No fue posible ejecutar "python manage.py check" en este entorno porque Django no está instalado; debe ejecutarse dentro del entorno virtual del proyecto.
