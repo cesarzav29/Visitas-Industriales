@@ -47,7 +47,7 @@
       </div>
     </header>
     <div class="vi-form-body">
-      <form method="post" novalidate>
+      <form method="post" id="registro-form" data-rol-operador="{{ form.rol_operador_pk|default:'' }}" novalidate>
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
         <div class="vi-fields">
@@ -62,7 +62,7 @@
                 </div>
               </div>
             {% else %}
-              <div class="vi-field {% if field.name == 'carreras' or field.name == 'descripcion' %}vi-field-wide{% endif %}">
+              <div id="{% if field.name == 'departamento' %}usuario-departamento{% else %}campo-{{ field.name }}{% endif %}"{% if field.name == 'departamento' and form.es_operador %} hidden{% endif %} class="vi-field {% if field.name == 'carreras' or field.name == 'descripcion' %}vi-field-wide{% endif %}">
                 <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
                 {{ field }}
                 {% if field.help_text %}<div class="vi-help">{{ field.help_text }}</div>{% endif %}
@@ -71,6 +71,9 @@
             {% endif %}
           {% endfor %}
         </div>
+        {% if form.rol_operador_pk %}
+        <div id="usuario-area-operador" class="alert alert-info mt-3"{% if not form.es_operador %} hidden{% endif %}>{{ form.area_operador }}</div>
+        {% endif %}
         <hr class="vi-form-separator">
         <div class="vi-form-footer">
           <p class="vi-required-note">* Campos obligatorios</p>
@@ -83,4 +86,21 @@
     </div>
   </section>
 </div>
+<script>
+(() => {
+    const formulario = document.getElementById('registro-form');
+    const rol = formulario.elements.namedItem('rol');
+    const departamento = document.getElementById('usuario-departamento');
+    const area = document.getElementById('usuario-area-operador');
+    if (!rol || !departamento || !area || !formulario.dataset.rolOperador) return;
+    function mostrarDepartamento() {
+        const esOperador = rol.value === formulario.dataset.rolOperador;
+        departamento.hidden = esOperador;
+        area.hidden = !esOperador;
+        departamento.querySelector('select').disabled = esOperador;
+    }
+    rol.addEventListener('change', mostrarDepartamento);
+    mostrarDepartamento();
+})();
+</script>
 {% endblock %}
