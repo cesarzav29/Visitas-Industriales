@@ -2,18 +2,20 @@
 
 {% block content %}
 {% include 'core/catalogo/_estilos_tabla.html' %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Operadores de transporte</h2>
-    <a href="{% url 'operador_create' %}" class="btn btn-primary">+ Nuevo operador</a>
+<div class="au-encabezado">
+  <div class="au-encabezado-identidad">
+    <div class="au-encabezado-icono"><i class="bi bi-person-badge"></i></div>
+    <div class="au-divisor"></div>
+    <h1>Operadores</h1>
+  </div>
+  <a href="{% url 'operador_create' %}" class="btn btn-azul"><i class="bi bi-plus-lg"></i> Nuevo operador</a>
 </div>
 
-<div class="alert alert-info py-2 small">
-    Primero da de alta al usuario con rol <strong>Operador</strong> (panel de administración) y después regístralo aquí con su licencia.
-</div>
 
-<div class="table-responsive">
-    <table class="table table-hover">
-        <thead class="table-dark">
+<div class="au-card au-tabla">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead>
             <tr>
                 <th scope="col">Nombre</th>
                 <th scope="col">Correo</th>
@@ -43,5 +45,6 @@
             {% endfor %}
         </tbody>
     </table>
+  </div>
 </div>
 {% endblock %}

@@ -1,5 +1,20 @@
 {# Estilos compartidos de las pantallas de catálogo con el diseño de Ian (TQV-31 / TQV-34) #}
 <style>
+  .au-encabezado { display:flex; align-items:center; justify-content:space-between; gap:20px; background:#fff; border-radius:16px; padding:18px 24px; margin-bottom:20px; box-shadow:0 6px 18px rgba(6,61,111,.08); }
+  .au-encabezado-identidad { display:flex; align-items:center; gap:18px; min-width:0; }
+  .au-encabezado-icono { width:88px; height:88px; flex:0 0 88px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:#0b3768; color:#fff; font-size:2.35rem; }
+  .au-encabezado h1 { color:#063d6f; font-weight:800; font-size:2.15rem; margin:0; }
+  .au-encabezado .au-divisor { width:3px; height:70px; background:#0b3768; border-radius:3px; }
+  .au-encabezado .btn { white-space:nowrap; }
+  .au-tabla table { margin-bottom:0; }
+  .au-tabla thead th { background:#0b3768; color:#fff; border-color:#214b76; padding:15px 16px; font-weight:700; white-space:nowrap; }
+  .au-tabla tbody td { padding:13px 16px; vertical-align:middle; border-color:#e7ebef; }
+  .au-tabla tbody tr:nth-child(even) { background:#f5f6f8; }
+  .au-tabla tbody tr:hover { background:#edf3f9; }
+  .au-tabla .au-accion { display:inline-flex; align-items:center; justify-content:center; width:40px; height:38px; margin:0 4px; border-radius:9px; background:#15558b; color:#fff; text-decoration:none; font-size:1rem; }
+  .au-tabla .au-accion.text-danger { background:#df514b; color:#fff !important; }
+  .au-tabla .au-accion:hover { filter:brightness(.92); color:#fff; }
+  @media(max-width:700px) { .au-encabezado { align-items:flex-start; flex-direction:column; padding:16px; } .au-encabezado-icono { width:64px; height:64px; flex-basis:64px; font-size:1.8rem; } .au-encabezado h1 { font-size:1.6rem; } .au-encabezado .au-divisor { height:52px; } }
   .au-titulo { color: #063d6f; font-weight: 800; font-size: 2.2rem; margin-bottom: 1.2rem; }
   .au-card { background: #fff; border: 0; border-radius: 16px; box-shadow: 0 6px 18px rgba(6, 61, 111, .08); }
   .au-stat { padding: 18px 22px; height: 100%; }

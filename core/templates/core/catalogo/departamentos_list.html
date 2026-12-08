@@ -1,15 +1,20 @@
 {% extends 'core/base.html' %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Departamentos</h2>
-    <a href="{% url 'departamento_create' %}" class="btn btn-primary">+ Nuevo Departamento</a>
+{% include 'core/catalogo/_estilos_tabla.html' %}
+<div class="au-encabezado">
+  <div class="au-encabezado-identidad">
+    <div class="au-encabezado-icono"><i class="bi bi-building"></i></div>
+    <div class="au-divisor"></div>
+    <h1>Departamentos</h1>
+  </div>
+  <a href="{% url 'departamento_create' %}" class="btn btn-azul"><i class="bi bi-plus-lg"></i> Nuevo Departamento</a>
 </div>
 
-<div class="card shadow-sm">
-    <div class="card-body p-0">
+<div class="au-card au-tabla">
+    <div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead class="table-dark">
+            <thead>
                 <tr>
                     <th>ID</th>
                     <th>Nombre</th>
