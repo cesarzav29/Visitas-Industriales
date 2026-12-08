@@ -1,33 +1,18 @@
 {% extends 'core/base.html' %}
 
 {% block content %}
-{# TQV-31 · Administración de usuarios (diseño de la maqueta de Ian) #}
-<style>
-  .au-titulo { color: #063d6f; font-weight: 800; font-size: 2.2rem; margin-bottom: 1.2rem; }
-  .au-card { background: #fff; border: 0; border-radius: 16px; box-shadow: 0 6px 18px rgba(6, 61, 111, .08); }
-  .au-stat { padding: 18px 22px; height: 100%; }
-  .au-stat .etiqueta { color: #063d6f; font-weight: 600; font-size: .95rem; }
-  .au-stat .numero { color: #215d95; font-weight: 800; font-size: 2.4rem; line-height: 1.1; }
-  .au-filtros { padding: 14px 18px; }
-  .au-filtros .form-control, .au-filtros .form-select { border-radius: 10px; }
-  .au-buscar { position: relative; }
-  .au-buscar i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #063d6f; }
-  .au-buscar input { padding-left: 38px; border: 1.5px solid #215d95; }
-  .au-filtros label { color: #063d6f; font-weight: 600; font-size: .9rem; }
-  .btn-azul { background: #063d6f; color: #fff; border-radius: 10px; font-weight: 600; }
-  .btn-azul:hover { background: #042c51; color: #fff; }
-  .au-tabla { padding: 8px 18px 4px; }
-  .au-tabla th { color: #063d6f; font-weight: 700; border-bottom-width: 1px; font-size: .92rem; }
-  .au-tabla td { font-size: .9rem; vertical-align: middle; }
-  .au-sub { font-size: .75rem; color: #215d95; font-weight: 600; }
-  .au-accion { color: #215d95; font-size: 1.1rem; background: none; border: 0; padding: 0 4px; }
-  .au-accion:hover { color: #063d6f; }
-  .au-inactivo td { color: #9aa3ad; }
-  .pagination .page-link { color: #063d6f; border-radius: 8px; margin: 0 3px; }
-  .pagination .active .page-link { background: #063d6f; border-color: #063d6f; color: #fff; }
-</style>
+{# Administración de usuarios #}
+{% include 'core/catalogo/_estilos_tabla.html' %}
 
-<h1 class="au-titulo">Administración de usuarios</h1>
+
+<div class="au-encabezado">
+  <div class="au-encabezado-identidad">
+    <div class="au-encabezado-icono"><i class="bi bi-people-fill"></i></div>
+    <div class="au-divisor"></div>
+    <h1>Usuarios</h1>
+  </div>
+  <a href="{% url 'admin_usuario_create' %}" class="btn btn-azul"><i class="bi bi-plus-lg"></i> Nuevo usuario</a>
+</div>
 
 <!-- Tarjetas con totales (usuarios activos) -->
 <div class="row g-3 mb-3">
@@ -65,9 +50,6 @@
         <option value="activos" {% if filtros.estado == 'activos' %}selected{% endif %}>Activos</option>
         <option value="inactivos" {% if filtros.estado == 'inactivos' %}selected{% endif %}>Inactivos</option>
       </select>
-    </div>
-    <div class="col-6 col-lg-2 text-end">
-      <a href="{% url 'admin_usuario_create' %}" class="btn btn-azul w-100"><i class="bi bi-plus-lg"></i> Nuevo usuario</a>
     </div>
   </div>
 </form>
