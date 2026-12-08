@@ -15,6 +15,12 @@ urlpatterns = [
     path("mis-solicitudes/", views.MisSolicitudesView.as_view(), name="mis_solicitudes"),
     path("<int:pk>/corregir/", views.CorregirYReenviarView.as_view(), name="corregir"),
 
+    # TQV-63 · Solicitud del docente (formato -01)
+    path("nueva/", views.NuevaSolicitudView.as_view(), name="nueva"),
+    path("<int:pk>/editar/", views.EditarBorradorView.as_view(), name="editar_borrador"),
+    path("<int:pk>/formato-01/", views.FormatoSolicitudView.as_view(), name="formato_01"),
+    path("historial/", views.HistorialSolicitudesView.as_view(), name="historial"),
+
     # TQV-74 · Panel del Jefe de Departamento
     path("jefe-depto/", views.BandejaJefeDeptoView.as_view(), name="bandeja_jefe_depto"),
     path("jefe-depto/detalle/<int:pk>/", views.DetalleJefeDeptoView.as_view(), name="detalle_jefe_depto"),

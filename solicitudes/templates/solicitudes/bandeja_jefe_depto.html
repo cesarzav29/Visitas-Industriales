@@ -1,35 +1,6 @@
-{% extends "core/base.html" %}
+{% extends 'core/base.html' %}
 
 {% block content %}
-<div class="container mt-4">
-    <h2>Solicitudes Verificadas - Mi Departamento</h2>
-    <table class="table table-striped mt-3">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Grupo / Materia</th>
-                <th>Docente</th>
-                <th>Fecha Visita</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for solicitud in solicitudes %}
-            <tr>
-                <td>{{ solicitud.id }}</td>
-                <td>{{ solicitud.grupo }} ({{ solicitud.grupo.materia.nombre }})</td>
-                <td>{{ solicitud.docente.nombre_completo }}</td>
-                <td>{{ solicitud.fecha_visita }}</td>
-                <td>
-                    <a href="{% url 'solicitudes:detalle_jefe_depto' solicitud.pk %}" class="btn btn-primary btn-sm">Revisar</a>
-                </td>
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="5" class="text-center">No hay solicitudes verificadas pendientes de aprobación en tu departamento.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+{# TQV-74 (Roberto) · Bandeja del Jefe de Departamento Académico, con el diseño del sistema #}
+{% include 'solicitudes/_bandeja_jefes.html' with titulo="Solicitudes por aprobar" subtitulo="Solicitudes de tu departamento que ya verificó el Jefe de Proyectos de Vinculación y esperan tu aprobación." etiqueta_total="Por aprobar" url_detalle="solicitudes:detalle_jefe_depto" texto_boton="Revisar" mensaje_vacio="No hay solicitudes verificadas pendientes de aprobación en tu departamento." %}
 {% endblock %}
