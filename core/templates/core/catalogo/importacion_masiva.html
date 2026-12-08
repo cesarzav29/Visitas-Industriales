@@ -1,0 +1,169 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<style>
+  .masiva-page{--azul:#0b3768;--azul2:#155b9c;color:#102f55}
+  .masiva-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:8px 0 12px;margin-bottom:20px;border-bottom:2px solid rgba(11,55,104,.35)}
+  .masiva-title{display:flex;align-items:center;gap:18px;min-width:0}
+  .masiva-title-icon{width:76px;height:76px;display:grid;place-items:center;flex:0 0 76px;background:#fff;border-radius:22px;color:var(--azul2);font-size:2.25rem;box-shadow:0 4px 12px #07345b20}
+  .masiva-head h1{font-size:clamp(1.35rem,2.2vw,2rem);font-weight:800;color:var(--azul);margin:0}
+  .masiva-back{background:var(--azul);color:#fff!important;border-radius:15px;padding:13px 22px;text-decoration:none;white-space:nowrap;font-weight:700}
+  .masiva-back:hover{background:#08294e}
+  .masiva-grid{display:grid;grid-template-columns:1fr 1.08fr;gap:20px;align-items:stretch}
+  .masiva-panel{background:#fff;border-radius:21px;overflow:hidden;box-shadow:0 8px 20px #07345b20;min-width:0}
+  .masiva-panel-head{height:70px;background:linear-gradient(110deg,#0b3768,#174b83);color:#fff;display:flex;align-items:center;gap:16px;padding:0 28px;font-size:1.22rem;font-weight:800}
+  .masiva-panel-head i{font-size:2rem}
+  .masiva-panel-body{padding:25px 28px 22px}
+  .masiva-drop{min-height:205px;border:2px dashed #a9c9e9;border-radius:15px;background:#f3f8fe;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;cursor:pointer;transition:.18s}
+  .masiva-drop:hover,.masiva-drop.is-dragover{background:#e7f2ff;border-color:#2472bb;box-shadow:inset 0 0 0 2px #2472bb20}
+  .masiva-drop-icon{font-size:5rem;line-height:1;color:#216bb1;margin-bottom:12px}
+  .masiva-drop strong{font-size:1.03rem;color:#092f5b}
+  .masiva-drop span{color:#3f4e60;margin-top:7px}
+  .masiva-file-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+  .masiva-select{display:flex;align-items:center;justify-content:center;gap:10px;background:#0b3768;color:white;border:0;border-radius:14px;padding:12px 28px;font-weight:700;margin:16px auto}
+  .masiva-select:hover,.masiva-submit:hover{background:#08294e}
+  .masiva-selected{display:none;align-items:center;gap:14px;background:#e8f2fc;border:1px solid #b7d2ed;border-radius:15px;padding:13px 16px;margin-top:16px;min-width:0}
+  .masiva-selected.visible{display:flex}
+  .masiva-selected .file-icon{font-size:2rem;color:#216bb1}
+  .masiva-file-name{font-weight:700;color:#102f55;overflow-wrap:anywhere;flex:1;min-width:0}
+  .masiva-remove{width:39px;height:39px;flex:0 0 39px;border:0;border-radius:50%;background:white;color:#12375e;font-size:1.5rem;line-height:1}
+  .masiva-remove:hover{background:#ffe8e8;color:#b42318}
+  .masiva-submit{display:flex;align-items:center;gap:10px;margin:22px auto 0;background:#0b3768;color:#fff;border:0;border-radius:14px;padding:13px 28px;font-weight:800}
+  .masiva-info{display:flex;gap:17px;align-items:flex-start;margin-bottom:20px}
+  .masiva-info-icon{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;border-radius:50%;background:#e1effd;color:#216bb1;font-size:2rem}
+  .masiva-info p{margin:8px 0 0;line-height:1.7;color:#102f55}
+  .masiva-notice{display:flex;gap:16px;align-items:flex-start;padding:17px 20px;background:#e5f0fc;border-left:6px solid #2876bb;border-radius:14px;margin:16px 0 22px}
+  .masiva-notice i{font-size:1.8rem;color:#0b3768}
+  .masiva-notice p{margin:0;line-height:1.6;color:#102f55}
+  .masiva-consider{border-top:1px solid #d7e0e9;padding-top:18px;display:flex;gap:17px}
+  .masiva-consider>i{font-size:2rem;color:#0b3768}
+  .masiva-consider strong{color:#092f5b}
+  .masiva-consider p{margin:6px 0 0;line-height:1.6;color:#102f55}
+  .masiva-download{display:flex;justify-content:center;margin-top:18px}
+  .masiva-download a{border:2px solid #0b3768;border-radius:14px;color:#0b3768;text-decoration:none;padding:11px 22px;font-weight:800}
+  .masiva-download a:hover{background:#edf5fd}
+  .masiva-errors{font-size:.9rem}
+  @media(max-width:900px){.masiva-grid{grid-template-columns:1fr}}
+  @media(max-width:575px){.masiva-head{align-items:flex-start}.masiva-title{gap:10px}.masiva-title-icon{width:55px;height:55px;flex-basis:55px;font-size:1.7rem}.masiva-head h1{font-size:1.2rem}.masiva-back{padding:10px 12px}.masiva-panel-head{padding:0 18px}.masiva-panel-body{padding:20px 17px}.masiva-info-icon{width:54px;height:54px;flex-basis:54px;font-size:1.5rem}}
+</style>
+
+<div class="masiva-page">
+  <div class="masiva-head">
+    <div class="masiva-title">
+      <div class="masiva-title-icon"><i class="bi bi-file-earmark-arrow-up"></i></div>
+      <h1>Carga Masiva · {{ titulo }}</h1>
+    </div>
+    <a href="{% url url_regreso %}" class="masiva-back"><i class="bi bi-arrow-left me-2"></i>Regresar</a>
+  </div>
+
+  <div class="masiva-grid">
+    <section class="masiva-panel">
+      <div class="masiva-panel-head"><i class="bi bi-cloud-arrow-up-fill"></i>Seleccionar archivo</div>
+      <div class="masiva-panel-body">
+        <form method="post" enctype="multipart/form-data" id="masiva-form">
+          {% csrf_token %}
+          <input type="file" name="archivo" id="id_archivo" class="masiva-file-input" accept=".xlsx,.csv" required>
+          <label class="masiva-drop" id="masiva-drop" for="id_archivo" tabindex="0" role="button" aria-label="Seleccionar o arrastrar un archivo Excel o CSV">
+            <i class="bi bi-file-earmark-arrow-up masiva-drop-icon"></i>
+            <strong>Arrastra tu archivo aquí o selecciona uno</strong>
+            <span>Formatos permitidos: .xlsx y .csv. Tamaño máximo: 2 MB.</span>
+          </label>
+          <button type="button" class="masiva-select" id="masiva-select"><i class="bi bi-upload"></i>Seleccionar archivo</button>
+          <div class="masiva-selected" id="masiva-selected" aria-live="polite">
+            <i class="bi bi-file-earmark-spreadsheet file-icon"></i>
+            <span class="masiva-file-name" id="masiva-file-name"></span>
+            <button type="button" class="masiva-remove" id="masiva-remove" aria-label="Quitar archivo seleccionado" title="Quitar archivo">&times;</button>
+          </div>
+          {% for error in form.archivo.errors %}<div class="text-danger small mt-2">{{ error }}</div>{% endfor %}
+          <button type="submit" class="masiva-submit"><i class="bi bi-upload"></i>Importar registros</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="masiva-panel">
+      <div class="masiva-panel-head"><i class="bi bi-info-circle-fill"></i>Instrucciones de carga</div>
+      <div class="masiva-panel-body">
+        <div class="masiva-info">
+          <div class="masiva-info-icon"><i class="bi bi-clipboard-text"></i></div>
+          <p>Descarga la plantilla correspondiente, conserva los encabezados y agrega tus registros debajo de la fila de ejemplo. La fila de ejemplo es ilustrativa y no se importará si se conserva sin cambios.</p>
+        </div>
+        <div class="masiva-notice">
+          <i class="bi bi-exclamation-circle-fill"></i>
+          <p>Se aceptan archivos XLSX y CSV de hasta 2 MB. Verifica que la información esté completa y respete el formato de la plantilla antes de realizar la carga.</p>
+        </div>
+        <div class="masiva-consider">
+          <i class="bi bi-gear-fill"></i>
+          <div>
+            <strong>Consideraciones:</strong>
+            {% if catalogo == "alumnos" %}
+              <p>El número de control debe ser único. Sexo permitido: H o M. La carrera debe existir en el catálogo.</p>
+            {% elif catalogo == "usuarios" %}
+              <p>Rol permitido: DOCENTE, JEFE_DEPTO o JEFE_PROY_VINC. El departamento debe existir si se indica. Las contraseñas temporales se muestran al terminar.</p>
+            {% elif catalogo == "materias" %}
+              <p>En carreras, escribe los nombres separados por el símbolo |. El semestre debe ser un número entero y las carreras deben existir en el catálogo.</p>
+            {% elif catalogo == "grupos" %}
+              <p>Usa la clave de una materia existente y el correo de un usuario con rol Docente. Indica el periodo escolar correspondiente.</p>
+            {% endif %}
+          </div>
+        </div>
+        <div class="masiva-download">
+          <a href="{% url 'plantilla_importacion' catalogo %}"><i class="bi bi-download me-2"></i>Descargar plantilla Excel</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+{% if resultado %}
+<div class="au-card au-import-result mt-3 p-4">
+  <h5 class="fw-bold" style="color:#063d6f">Resultado de la carga</h5>
+  <div class="d-flex flex-wrap gap-2 mb-3"><span class="chip chip-ok">{{ resultado.creados }} creados</span><span class="chip chip-ok">{{ resultado.actualizados }} actualizados</span><span class="chip {% if resultado.errores %}chip-falta{% else %}chip-ok{% endif %}">{{ resultado.errores|length }} errores</span></div>
+  {% if resultado.contrasenas_temporales %}
+  <div class="alert alert-warning small"><strong>Contraseñas temporales:</strong> se muestran una sola vez. Entrégalas de forma segura a cada usuario.</div>
+  <div class="table-responsive mb-3"><table class="table table-sm"><thead><tr><th>Renglón</th><th>Correo</th><th>Contraseña temporal</th></tr></thead><tbody>{% for u in resultado.contrasenas_temporales %}<tr><td>{{ u.renglon }}</td><td>{{ u.correo }}</td><td><code>{{ u.contrasena }}</code></td></tr>{% endfor %}</tbody></table></div>
+  {% endif %}
+  {% if resultado.errores %}
+  <div class="table-responsive"><table class="table table-sm"><thead><tr><th style="width:90px">Renglón</th><th>Motivo</th></tr></thead><tbody>{% for renglon, mensaje in resultado.errores %}<tr><td>{{ renglon }}</td><td>{{ mensaje }}</td></tr>{% endfor %}</tbody></table></div><p class="small text-secondary mb-0">Los registros correctos se guardaron. Corrige los renglones con error y vuelve a importar.</p>
+  {% else %}<p class="text-success mb-0">Todos los renglones se procesaron correctamente.</p>{% endif %}
+</div>
+{% endif %}
+
+<script>
+(function(){
+  const input=document.getElementById('id_archivo');
+  const drop=document.getElementById('masiva-drop');
+  const select=document.getElementById('masiva-select');
+  const selected=document.getElementById('masiva-selected');
+  const fileName=document.getElementById('masiva-file-name');
+  const remove=document.getElementById('masiva-remove');
+  if(!input||!drop||!select||!selected||!fileName||!remove)return;
+  function showFile(file){
+    if(!file){selected.classList.remove('visible');fileName.textContent='';return;}
+    fileName.textContent=file.name;
+    selected.classList.add('visible');
+  }
+  function setFile(file){
+    if(!file){input.value='';showFile(null);return;}
+    const transfer=new DataTransfer();
+    transfer.items.add(file);
+    input.files=transfer.files;
+    showFile(file);
+  }
+  input.addEventListener('change',()=>showFile(input.files&&input.files[0]));
+  select.addEventListener('click',()=>input.click());
+  remove.addEventListener('click',()=>setFile(null));
+  ['dragenter','dragover'].forEach(eventName=>drop.addEventListener(eventName,e=>{
+    e.preventDefault();e.stopPropagation();drop.classList.add('is-dragover');
+  }));
+  ['dragleave','dragend','drop'].forEach(eventName=>drop.addEventListener(eventName,e=>{
+    e.preventDefault();e.stopPropagation();drop.classList.remove('is-dragover');
+  }));
+  drop.addEventListener('drop',e=>{
+    const file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(file)setFile(file);
+  });
+  drop.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}
+  });
+})();
+</script>
+{% endblock %}

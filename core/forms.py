@@ -199,17 +199,17 @@ class AlumnoForm(forms.ModelForm):
 
 class ImportarAlumnosForm(forms.Form):
     archivo = forms.FileField(
-        label="Archivo CSV",
-        widget=forms.ClearableFileInput(attrs={"class": "form-control", "accept": ".csv"}),
-        help_text="Guárdalo desde Excel como «CSV UTF-8 (delimitado por comas)».",
+        label="Archivo Excel o CSV",
+        widget=forms.ClearableFileInput(attrs={"class": "form-control", "accept": ".xlsx,.csv"}),
+        help_text="Formatos permitidos: .xlsx y .csv. Tamaño máximo: 2 MB.",
     )
 
     def clean_archivo(self):
         archivo = self.cleaned_data["archivo"]
-        if not archivo.name.lower().endswith(".csv"):
-            raise forms.ValidationError("El archivo debe ser .csv")
+        if not archivo.name.lower().endswith((".xlsx", ".csv")):
+            raise forms.ValidationError("Formato no válido. Selecciona un archivo .xlsx o .csv.")
         if archivo.size > 2 * 1024 * 1024:
-            raise forms.ValidationError("El archivo es muy grande (máximo 2 MB).")
+            raise forms.ValidationError("El archivo supera el tamaño máximo permitido de 2 MB.")
         return archivo
 
 

@@ -2,13 +2,39 @@
 
 {% block content %}
 {% include 'core/catalogo/_estilos_tabla.html' %}
+<style>
+  /* Mantiene las acciones de Materias en una sola fila, incluso cuando
+     la columna Carrera contiene muchas etiquetas. */
+  .au-tabla .au-acciones-materia {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 104px;
+    white-space: nowrap;
+  }
+  .au-tabla .au-acciones-materia .au-accion {
+    flex: 0 0 40px;
+    margin: 0;
+  }
+  .au-tabla thead th:last-child,
+  .au-tabla tbody td:last-child {
+    min-width: 120px;
+    text-align: center;
+  }
+</style>
 <div class="au-encabezado">
   <div class="au-encabezado-identidad">
     <div class="au-encabezado-icono"><i class="bi bi-book"></i></div>
     <div class="au-divisor"></div>
     <h1>Materias</h1>
   </div>
-  <a href="{% url 'materia_create' %}" class="btn btn-azul"><i class="bi bi-plus-lg"></i> Nueva Materia</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'plantilla_importacion' 'materias' %}" class="btn btn-borde"><i class="bi bi-download"></i> Descargar plantilla Excel</a>
+    <a href="{% url 'materia_importar' %}" class="btn btn-borde"><i class="bi bi-file-earmark-arrow-up"></i> Carga masiva</a>
+    <a href="{% url 'materia_create' %}" class="btn btn-azul"><i class="bi bi-plus-lg"></i> Nueva Materia</a>
+  </div>
 </div>
 
 <div class="au-card au-tabla">
@@ -20,7 +46,7 @@
                     <th>Nombre</th>
                     <th>Semestre</th>
                     <th>Carrera</th>
-                    <th>Acciones</th>
+                    <th class="text-center">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -36,9 +62,11 @@
                             -
                         {% endfor %}
                     </td>
-                    <td>
-                        <a href="{% url 'materia_update' materia.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
-                        <a href="{% url 'materia_delete' materia.pk %}" class="au-accion text-danger" title="Eliminar registro" aria-label="Eliminar registro"><i class="bi bi-trash-fill"></i></a>
+                    <td class="text-center">
+                        <div class="au-acciones-materia">
+                            <a href="{% url 'materia_update' materia.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
+                            <a href="{% url 'materia_delete' materia.pk %}" class="au-accion text-danger" title="Eliminar registro" aria-label="Eliminar registro"><i class="bi bi-trash-fill"></i></a>
+                        </div>
                     </td>
                 </tr>
                 {% empty %}
