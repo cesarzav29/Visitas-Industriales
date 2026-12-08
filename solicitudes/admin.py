@@ -3,7 +3,7 @@ from .models import SolicitudVisita, HistorialEstado
 
 @admin.register(SolicitudVisita)
 class SolicitudVisitaAdmin(admin.ModelAdmin):
-    list_display = ("id", "grupo", "docente", "fecha_visita", "estado")
+    list_display = ("id", "folio", "grupo", "docente", "fecha_visita", "estado")
     list_filter = ("estado", "fecha_visita")
     search_fields = ("grupo__clave", "docente__correo", "empresas")
 

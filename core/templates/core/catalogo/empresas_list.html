@@ -1,53 +1,88 @@
 {% extends 'core/base.html' %}
 {% block content %}
-<div class='d-flex justify-content-between align-items-center'>
-<h2>Empresas</h2>
-<a href='{% url 'empresa_importar' %}' class='btn btn-primary'>Importar Excel</a>
-<a href='{% url 'empresa_create' %}' class='btn btn-primary'>Registrar empresa</a>
+{# TQV-35 (Mildret) · Catálogo de empresas, con el diseño del sistema #}
+{% include 'core/catalogo/_estilos_tabla.html' %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <h1 class="au-titulo mb-3">Empresas</h1>
+  <div class="d-flex gap-2 mb-3">
+    <a href="{% url 'empresa_importar' %}" class="btn btn-borde"><i class="bi bi-file-earmark-excel"></i> Importar Excel</a>
+    <a href="{% url 'empresa_create' %}" class="btn btn-azul"><i class="bi bi-plus-lg"></i> Registrar empresa</a>
+  </div>
 </div>
-<form method='get' class='row g-2 my-3'>
-<div class='col-md-4'><label for='q' class='form-label'>Nombre</label>
-<input id='q' name='q' value='{{ filtros.q }}' class='form-control' placeholder='Buscar empresa'></div>
-<div class='col-md-3'><label for='foranea' class='form-label'>Ubicación</label>
-<select id='foranea' name='foranea' class='form-select'>
-<option value=''>Todas</option>
-<option value='0' {% if filtros.foranea == '0' %}selected{% endif %}>Local</option>
-<option value='1' {% if filtros.foranea == '1' %}selected{% endif %}>Foránea</option>
-</select></div>
-<div class='col-md-3'><label for='activa' class='form-label'>Estado</label>
-<select id='activa' name='activa' class='form-select'>
-<option value=''>Todos</option>
-<option value='1' {% if filtros.activa == '1' %}selected{% endif %}>Activa</option>
-<option value='0' {% if filtros.activa == '0' %}selected{% endif %}>Inactiva</option>
-</select></div>
-<div class='col-md-2 d-flex align-items-end'><button class='btn btn-primary' type='submit'>Filtrar</button></div>
-<div><a href='{% url 'empresa_list' %}'>Limpiar filtros</a></div>
+
+<form method="get" class="au-card au-filtros mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-5 au-buscar">
+      <i class="bi bi-search"></i>
+      <input id="q" name="q" type="search" value="{{ filtros.q }}" class="form-control" placeholder="Buscar empresa por nombre…">
+    </div>
+    <div class="col-6 col-lg-2">
+      <label for="foranea" class="d-block"><i class="bi bi-geo-alt"></i> Ubicación</label>
+      <select id="foranea" name="foranea" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">Todas</option>
+        <option value="0" {% if filtros.foranea == '0' %}selected{% endif %}>Local</option>
+        <option value="1" {% if filtros.foranea == '1' %}selected{% endif %}>Foránea</option>
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label for="activa" class="d-block"><i class="bi bi-toggle-on"></i> Estado</label>
+      <select id="activa" name="activa" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">Todos</option>
+        <option value="1" {% if filtros.activa == '1' %}selected{% endif %}>Activa</option>
+        <option value="0" {% if filtros.activa == '0' %}selected{% endif %}>Inactiva</option>
+      </select>
+    </div>
+    <div class="col-lg-3 d-flex gap-2">
+      <button class="btn btn-azul btn-sm" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
+      <a href="{% url 'empresa_list' %}" class="btn btn-borde btn-sm"><i class="bi bi-x-lg"></i> Limpiar filtros</a>
+    </div>
+  </div>
 </form>
-<div class='table-responsive'><table class='table align-middle'>
-<thead><tr><th>Empresa</th><th>Ciudad</th><th>Contacto</th><th>Cupo</th><th>Tipo</th><th>Estado</th><th>Acciones</th></tr></thead>
-<tbody>
-{% for empresa in empresas %}
-<tr>
-<td>{{ empresa.nombre }}<br><small>{{ empresa.direccion }}</small></td>
-<td>{{ empresa.ciudad }}</td>
-<td>{{ empresa.contacto_nombre }}<br>{{ empresa.contacto_correo }}<br>{{ empresa.contacto_telefono }}</td>
-<td>{{ empresa.cupo_maximo }}</td>
-<td>{% if empresa.foranea %}Foránea{% else %}Local{% endif %}</td>
-<td>{% if empresa.activa %}Activa{% else %}Inactiva{% endif %}</td>
-<td>
-<a href='{% url 'empresa_update' empresa.pk %}' class='btn btn-sm btn-primary'>Editar</a>
-<form method='post' action='{% url 'empresa_estado' empresa.pk %}' class='d-inline'>
-{% csrf_token %}
-<button type='submit' class='btn btn-sm btn-warning'>{% if empresa.activa %}Desactivar{% else %}Activar{% endif %}</button>
-</form>
-</td></tr>
-{% empty %}<tr><td colspan='7'>No hay empresas que coincidan con la búsqueda.</td></tr>{% endfor %}
-</tbody></table></div>
-{% if is_paginated %}
-<nav aria-label='Páginas de empresas'>
-{% if page_obj.has_previous %}<a href='?page={{ page_obj.previous_page_number }}&amp;{{ filtros_url }}'>Anterior</a>{% endif %}
-<span class='mx-3'>Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
-{% if page_obj.has_next %}<a href='?page={{ page_obj.next_page_number }}&amp;{{ filtros_url }}'>Siguiente</a>{% endif %}
-</nav>
-{% endif %}
+
+<div class="au-card au-tabla">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead>
+        <tr><th>Empresa</th><th>Ciudad</th><th>Contacto</th><th class="text-center">Cupo por visita</th><th>Ubicación</th><th>Estado</th><th class="text-center">Acciones</th></tr>
+      </thead>
+      <tbody>
+        {% for empresa in empresas %}
+        <tr class="{% if not empresa.activa %}au-inactivo{% endif %}">
+          <td class="fw-semibold">{{ empresa.nombre }}<div class="au-sub">{{ empresa.direccion }}</div></td>
+          <td>{{ empresa.ciudad }}</td>
+          <td>{{ empresa.contacto_nombre }}<div class="au-sub">{{ empresa.contacto_correo }}{% if empresa.contacto_telefono %} · {{ empresa.contacto_telefono }}{% endif %}</div></td>
+          <td class="text-center fw-semibold">{{ empresa.cupo_maximo }}</td>
+          <td>{% if empresa.foranea %}<span class="chip chip-falta">Foránea</span>{% else %}<span class="chip chip-ok">Local</span>{% endif %}</td>
+          <td>{% if empresa.activa %}<span class="chip chip-ok">Activa</span>{% else %}<span class="chip chip-falta">Inactiva</span>{% endif %}</td>
+          <td class="text-center text-nowrap">
+            <a href="{% url 'empresa_update' empresa.pk %}" class="au-accion" title="Editar"><i class="bi bi-pencil-fill"></i></a>
+            <form method="post" action="{% url 'empresa_estado' empresa.pk %}" class="d-inline"
+                  onsubmit="return confirm('{% if empresa.activa %}¿Desactivar{% else %}¿Activar{% endif %} {{ empresa.nombre|escapejs }}?');">
+              {% csrf_token %}
+              <button type="submit" class="au-accion" title="{% if empresa.activa %}Desactivar{% else %}Activar{% endif %}">
+                <i class="bi {% if empresa.activa %}bi-toggle-on{% else %}bi-toggle-off{% endif %}"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-4">No hay empresas que coincidan con la búsqueda.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+  <nav class="py-3" aria-label="Páginas de empresas">
+    <ul class="pagination justify-content-center mb-0">
+      {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&amp;{{ filtros_url }}">&lsaquo;</a></li>{% endif %}
+      {% for n in paginator.page_range %}
+      <li class="page-item {% if n == page_obj.number %}active{% endif %}"><a class="page-link" href="?page={{ n }}&amp;{{ filtros_url }}">{{ n }}</a></li>
+      {% endfor %}
+      {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&amp;{{ filtros_url }}">&rsaquo;</a></li>{% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
 {% endblock %}

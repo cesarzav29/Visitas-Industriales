@@ -1,0 +1,116 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+{# Firma autógrafa digitalizada: se dibuja o se sube una vez y aparece en los formatos que firma el usuario #}
+{% include 'core/catalogo/_estilos_tabla.html' %}
+<style>
+  .au-form { padding: 24px 28px; }
+  .lienzo-firma { width: 100%; max-width: 560px; height: 200px; border: 2px dashed #9fb3c8; border-radius: 12px; background: #fff; touch-action: none; cursor: crosshair; display: block; }
+  .firma-actual { max-width: 320px; max-height: 140px; border-bottom: 1px solid #000; padding-bottom: 4px; }
+  .pestanas .btn { border-radius: 999px; }
+</style>
+
+<h1 class="au-titulo mb-1">Mi firma</h1>
+<p class="fw-semibold mb-3" style="color:#063d6f">Aparecerá en los formatos que firmes en el sistema (por ejemplo, la Solicitud de visita -01).</p>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post" class="au-card au-form" id="form-firma">
+      {% csrf_token %}
+      {{ form.firma }}
+      {% for error in form.firma.errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+
+      <div class="pestanas d-flex gap-2 mb-3">
+        <button type="button" class="btn btn-azul btn-sm" data-modo="dibujar"><i class="bi bi-pen"></i> Dibujar</button>
+        <button type="button" class="btn btn-borde btn-sm" data-modo="subir"><i class="bi bi-upload"></i> Subir imagen</button>
+      </div>
+
+      <div id="modo-dibujar">
+        <canvas id="lienzo" class="lienzo-firma"></canvas>
+        <div class="form-text">Firma con el mouse o con el dedo en pantalla táctil.</div>
+        <button type="button" id="limpiar" class="btn btn-borde btn-sm mt-2"><i class="bi bi-eraser"></i> Limpiar</button>
+      </div>
+
+      <div id="modo-subir" hidden>
+        <input type="file" id="archivo" accept="image/png,image/jpeg" class="form-control">
+        <div class="form-text">PNG o JPG de máximo 1 MB, de preferencia con fondo blanco.</div>
+        <img id="vista-previa" alt="" class="firma-actual mt-3" hidden>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <button type="submit" class="btn btn-azul"><i class="bi bi-check-lg"></i> Guardar firma</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="au-card au-form h-100">
+      <h5 class="fw-bold" style="color:#063d6f">Firma guardada</h5>
+      {% if user.firma %}
+        <img src="{{ user.firma }}" alt="Firma de {{ user.nombre_completo }}" class="firma-actual d-block my-3">
+        <div class="small mb-3">{{ user.nombre_completo }}</div>
+        <form method="post" onsubmit="return confirm('¿Borrar tu firma?');">
+          {% csrf_token %}
+          <button type="submit" name="borrar" value="1" class="btn btn-borde btn-sm"><i class="bi bi-trash"></i> Borrar firma</button>
+        </form>
+      {% else %}
+        <p class="mb-0">Todavía no tienes firma. Mientras tanto, en los formatos aparece solo «Firmado electrónicamente» con la fecha y hora.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const form = document.getElementById('form-firma');
+  const campo = form.querySelector('input[name="firma"]');
+  const lienzo = document.getElementById('lienzo');
+  const ctx = lienzo.getContext('2d');
+  let modo = 'dibujar', dibujando = false, hayTrazo = false;
+
+  function prepararLienzo() {
+    const r = lienzo.getBoundingClientRect();
+    lienzo.width = r.width; lienzo.height = r.height;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b2545';
+    hayTrazo = false;
+  }
+  function punto(e) { const r = lienzo.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  lienzo.addEventListener('pointerdown', e => { dibujando = true; hayTrazo = true; ctx.beginPath(); ctx.moveTo(...punto(e)); lienzo.setPointerCapture(e.pointerId); });
+  lienzo.addEventListener('pointermove', e => { if (!dibujando) return; ctx.lineTo(...punto(e)); ctx.stroke(); });
+  ['pointerup', 'pointerleave'].forEach(t => lienzo.addEventListener(t, () => { dibujando = false; }));
+  document.getElementById('limpiar').addEventListener('click', prepararLienzo);
+
+  document.querySelectorAll('[data-modo]').forEach(boton => boton.addEventListener('click', () => {
+    modo = boton.dataset.modo;
+    document.getElementById('modo-dibujar').hidden = modo !== 'dibujar';
+    document.getElementById('modo-subir').hidden = modo !== 'subir';
+    document.querySelectorAll('[data-modo]').forEach(b => {
+      b.classList.toggle('btn-azul', b === boton); b.classList.toggle('btn-borde', b !== boton);
+    });
+    if (modo === 'dibujar') prepararLienzo();
+  }));
+
+  const archivo = document.getElementById('archivo');
+  const vista = document.getElementById('vista-previa');
+  archivo.addEventListener('change', () => {
+    const f = archivo.files[0];
+    if (!f) return;
+    const lector = new FileReader();
+    lector.onload = () => { campo.value = lector.result; vista.src = lector.result; vista.hidden = false; };
+    lector.readAsDataURL(f);
+  });
+
+  form.addEventListener('submit', e => {
+    if (modo === 'dibujar') {
+      if (!hayTrazo) { e.preventDefault(); alert('Dibuja tu firma en el recuadro.'); return; }
+      campo.value = lienzo.toDataURL('image/png');
+    } else if (!campo.value) {
+      e.preventDefault(); alert('Elige una imagen de tu firma.');
+    }
+  });
+
+  prepararLienzo();
+})();
+</script>
+{% endblock %}

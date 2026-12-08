@@ -1,0 +1,92 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+{# Historial de solicitudes: todo lo que el usuario firmó, aprobó, rechazó, regresó o recibió #}
+{% include 'core/catalogo/_estilos_tabla.html' %}
+<style>
+  .accion { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+  .a-VERIFICADA, .a-APROBADA { background: #e3f4e8; color: #1e7b3c; }
+  .a-CON_OBSERVACIONES { background: #fff1de; color: #b35c00; }
+  .a-RECHAZADA { background: #fde8e6; color: #b3261e; }
+  .a-RECIBIDA_DGTV { background: #e8f0f9; color: #063d6f; }
+  .chip-filtro { border-radius: 999px; }
+</style>
+
+<h1 class="au-titulo mb-1">Historial de solicitudes</h1>
+<p class="fw-semibold mb-3" style="color:#063d6f">
+  {% if ver_todos %}Todas las firmas y decisiones registradas en el sistema.{% else %}Las solicitudes que has firmado, aprobado, rechazado, regresado o recibido.{% endif %}
+</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="au-card au-stat"><div class="etiqueta">Total de acciones</div><div class="numero">{{ total }}</div></div></div>
+  {% for clave, texto, n in acciones %}
+  <div class="col-6 col-lg-3"><div class="au-card au-stat"><div class="etiqueta">{{ texto }}</div><div class="numero">{{ n }}</div></div></div>
+  {% endfor %}
+</div>
+
+<form method="get" class="au-card au-filtros mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-5 au-buscar">
+      <i class="bi bi-search"></i>
+      <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Buscar por folio, grupo, materia o docente…">
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <label class="d-block"><i class="bi bi-funnel"></i> Acción</label>
+      <select name="accion" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">Todas</option>
+        {% for clave, texto in textos.items %}<option value="{{ clave }}" {% if accion == clave %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-azul btn-sm">Buscar</button>
+      <a href="{% url 'solicitudes:historial' %}" class="btn btn-borde btn-sm">Limpiar</a>
+    </div>
+  </div>
+</form>
+
+<div class="au-card au-tabla">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead>
+        <tr>
+          <th>Fecha</th><th>Folio</th><th>Grupo · Materia</th><th>Docente</th>
+          {% if ver_todos %}<th>Quién</th>{% endif %}
+          <th>Acción</th><th>Estado actual</th><th>Comentario</th><th class="text-center">Ver</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in registros %}
+        <tr>
+          <td class="text-nowrap">{{ r.fecha|date:"d/m/Y H:i" }}</td>
+          <td class="fw-semibold">{{ r.solicitud.folio|default:"—" }}</td>
+          <td>{{ r.solicitud.grupo.clave }} · {{ r.solicitud.grupo.materia.nombre }}</td>
+          <td>{{ r.solicitud.docente.nombre_completo }}</td>
+          {% if ver_todos %}<td>{{ r.usuario.nombre_completo }}</td>{% endif %}
+          <td><span class="accion a-{{ r.estado_nuevo }}">{{ r.accion }}</span></td>
+          <td>{{ r.solicitud.get_estado_display }}</td>
+          <td class="small">{{ r.comentario|default:"—"|truncatechars:60 }}</td>
+          <td class="text-center text-nowrap">
+            <a href="{% url 'solicitudes:seguimiento' r.solicitud.pk %}" class="au-accion" title="Detalle y línea de tiempo"><i class="bi bi-eye-fill"></i></a>
+            <a href="{% url 'solicitudes:formato_01' r.solicitud.pk %}" target="_blank" class="au-accion" title="Formato -01"><i class="bi bi-file-earmark-pdf-fill"></i></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-center py-4">{% if q or accion %}No hay resultados con esos filtros.{% else %}Todavía no has firmado ninguna solicitud.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+  <nav class="py-3">
+    <ul class="pagination justify-content-center mb-0">
+      {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?{{ filtros_url }}&page={{ page_obj.previous_page_number }}">&lsaquo;</a></li>{% endif %}
+      {% for n in paginator.page_range %}
+      <li class="page-item {% if n == page_obj.number %}active{% endif %}"><a class="page-link" href="?{{ filtros_url }}&page={{ n }}">{{ n }}</a></li>
+      {% endfor %}
+      {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?{{ filtros_url }}&page={{ page_obj.next_page_number }}">&rsaquo;</a></li>{% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}
