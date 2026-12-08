@@ -1,41 +1,54 @@
 {% extends "core/base.html" %}
 
 {% block content %}
-<div class="container mt-4">
-    <h2>Mis Solicitudes</h2>
-    <table class="table table-striped mt-3">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Grupo</th>
-                <th>Fecha Visita</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for solicitud in solicitudes %}
-            <tr>
-                <td>{{ solicitud.id }}</td>
-                <td>{{ solicitud.grupo }}</td>
-                <td>{{ solicitud.fecha_visita }}</td>
-                <td>
-                    <span class="badge {% if solicitud.estado == 'ENVIADA' %}bg-primary{% elif solicitud.estado == 'CON_OBSERVACIONES' %}bg-danger{% else %}bg-secondary{% endif %}">
-                        {{ solicitud.get_estado_display }}
-                    </span>
-                </td>
-                <td>
-                    <a href="{% url 'solicitudes:seguimiento' solicitud.pk %}" class="btn btn-sm btn-info">Ver detalle</a>
-                    
-                    {% if solicitud.estado == 'CON_OBSERVACIONES' %}
-                    <a href="{% url 'solicitudes:corregir' solicitud.pk %}" class="btn btn-sm btn-warning">Corregir y Reenviar</a>
-                    {% endif %}
-                </td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="5">No tienes solicitudes registradas.</td></tr>
-            {% endfor %}
-        </tbody>
+{# TQV-72 (Roberto) + TQV-63 · Mis solicitudes del docente #}
+{% include 'core/catalogo/_estilos_tabla.html' %}
+<style>
+  .estado { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+  .e-BORRADOR { background: #eef1f5; color: #44546a; }
+  .e-ENVIADA, .e-VERIFICADA, .e-APROBADA { background: #e8f0f9; color: #063d6f; }
+  .e-CON_OBSERVACIONES { background: #fff1de; color: #b35c00; }
+  .e-RECHAZADA { background: #fde8e6; color: #b3261e; }
+  .e-RECIBIDA_DGTV { background: #e3f4e8; color: #1e7b3c; }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <h1 class="au-titulo">Mis solicitudes</h1>
+  <a href="{% url 'solicitudes:nueva' %}" class="btn btn-azul mb-3"><i class="bi bi-plus-lg"></i> Nueva solicitud</a>
+</div>
+
+<div class="au-card au-tabla">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead>
+        <tr><th>Folio</th><th>Grupo · Materia</th><th>Empresa</th><th class="text-center">Alumnos</th><th>Fecha de visita</th><th>Estado</th><th class="text-center">Acciones</th></tr>
+      </thead>
+      <tbody>
+        {% for solicitud in solicitudes %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ solicitud.folio|default:"Sin enviar" }}</td>
+          <td>{{ solicitud.grupo.clave }} · {{ solicitud.grupo.materia.nombre }}</td>
+          <td>{{ solicitud.empresa_opcion1.nombre|default:solicitud.empresas|truncatechars:40 }}</td>
+          <td class="text-center">{{ solicitud.numero_alumnos }}</td>
+          <td>{{ solicitud.fecha_visita|date:"d/m/Y" }}</td>
+          <td><span class="estado e-{{ solicitud.estado }}">{{ solicitud.get_estado_display }}</span></td>
+          <td class="text-center text-nowrap">
+            {% if solicitud.estado == 'BORRADOR' %}
+              <a href="{% url 'solicitudes:editar_borrador' solicitud.pk %}" class="au-accion" title="Editar y enviar"><i class="bi bi-pencil-fill"></i></a>
+            {% else %}
+              <a href="{% url 'solicitudes:seguimiento' solicitud.pk %}" class="au-accion" title="Ver detalle y firmas"><i class="bi bi-eye-fill"></i></a>
+              <a href="{% url 'solicitudes:formato_01' solicitud.pk %}" target="_blank" class="au-accion" title="Formato -01 (imprimir o PDF)"><i class="bi bi-file-earmark-pdf-fill"></i></a>
+            {% endif %}
+            {% if solicitud.estado == 'CON_OBSERVACIONES' %}
+              <a href="{% url 'solicitudes:corregir' solicitud.pk %}" class="btn btn-sm btn-azul ms-1">Corregir y reenviar</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-4">No tienes solicitudes. Crea la primera con <strong>Nueva solicitud</strong>.</td></tr>
+        {% endfor %}
+      </tbody>
     </table>
+  </div>
 </div>
 {% endblock %}

@@ -1,11 +1,12 @@
 from django.views.generic import ListView, DetailView, View, UpdateView
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.contrib import messages
 from django.urls import reverse_lazy
 from usuarios.permisos import RolRequeridoMixin
 from usuarios.models import Rol
 from .models import SolicitudVisita, HistorialEstado
-from .forms import RegresarSolicitudForm, EditarSolicitudForm, RechazarSolicitudForm
+from .forms import RegresarSolicitudForm, EditarSolicitudForm, RechazarSolicitudForm, SolicitudDocenteForm
 
 # --- TQV-70 y TQV-71 · Panel del Jefe de Vinculación ---
 class JefeVinculacionMixin(RolRequeridoMixin):
@@ -17,7 +18,8 @@ class BandejaSolicitudesView(JefeVinculacionMixin, ListView):
     context_object_name = "solicitudes"
 
     def get_queryset(self):
-        return SolicitudVisita.objects.filter(estado=SolicitudVisita.Estado.ENVIADA).order_by("-fecha_envio")
+        return (SolicitudVisita.objects.filter(estado=SolicitudVisita.Estado.ENVIADA)
+                .select_related("grupo", "grupo__materia", "docente", "empresa_opcion1").order_by("fecha_visita"))
 
 class DetalleSolicitudView(JefeVinculacionMixin, DetailView):
     model = SolicitudVisita
@@ -151,6 +153,16 @@ class CorregirYReenviarView(DocenteMixin, UpdateView):
     model = SolicitudVisita
     form_class = EditarSolicitudForm
     template_name = "solicitudes/corregir_solicitud.html"
+
+    def get_form_class(self):
+        # TQV-63: las solicitudes hechas con el formulario nuevo se corrigen con las mismas reglas de cupo
+        return SolicitudDocenteForm if self.object.empresa_opcion1_id else EditarSolicitudForm
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if self.get_form_class() is SolicitudDocenteForm:
+            kwargs["docente"] = self.request.user
+        return kwargs
     
     def get_queryset(self):
         # Solo el dueño puede editar su solicitud y solo si está con observaciones
@@ -188,7 +200,7 @@ class BandejaJefeDeptoView(JefeDeptoMixin, ListView):
             qs = qs.filter(grupo__materia__carreras__departamento=self.request.user.departamento)
         
         # Evitamos duplicados si una materia está en varias carreras del mismo depto
-        return qs.distinct().select_related("grupo", "grupo__materia", "docente").order_by("-fecha_envio")
+        return qs.distinct().select_related("grupo", "grupo__materia", "docente", "empresa_opcion1").order_by("fecha_visita")
 
 class DetalleJefeDeptoView(JefeDeptoMixin, DetailView):
     model = SolicitudVisita
@@ -241,3 +253,143 @@ class RechazarSolicitudView(JefeDeptoMixin, View):
         else:
             messages.error(request, "El motivo del rechazo es obligatorio.")
             return redirect("solicitudes:detalle_jefe_depto", pk=pk)
+
+
+# --- TQV-63 · Solicitud de visita del docente (formato -01) ---
+from django.views.generic import CreateView
+
+from datetime import timedelta
+
+from django.utils import timezone
+
+from periodos.services import obtener_periodo_abierto
+
+from .models import DIAS_ANTICIPACION_MINIMA
+
+
+class SolicitudDocenteFormMixin(DocenteMixin):
+    """Guardar como borrador o enviar con el mismo formulario."""
+
+    model = SolicitudVisita
+    form_class = SolicitudDocenteForm
+    template_name = "solicitudes/solicitud_form.html"
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["docente"] = self.request.user
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["periodo"] = obtener_periodo_abierto()
+        context["dias_anticipacion"] = DIAS_ANTICIPACION_MINIMA
+        context["fecha_minima"] = timezone.localdate() + timedelta(days=DIAS_ANTICIPACION_MINIMA)
+        return context
+
+    def form_valid(self, form):
+        enviar = self.request.POST.get("accion") == "enviar"
+        with transaction.atomic():
+            self.object = form.save(commit=False)
+            if not self.object.pk:
+                self.object.estado = SolicitudVisita.Estado.BORRADOR
+            self.object.save()
+            if enviar:
+                self.object.enviar(self.request.user)
+        if enviar:
+            messages.success(self.request, f"Solicitud {self.object.folio} enviada al Jefe de Proyectos de Vinculación.")
+        else:
+            messages.success(self.request, "Borrador guardado. Puedes editarlo y enviarlo cuando esté listo.")
+        return redirect("solicitudes:mis_solicitudes")
+
+
+class NuevaSolicitudView(SolicitudDocenteFormMixin, CreateView):
+    pass
+
+
+class EditarBorradorView(SolicitudDocenteFormMixin, UpdateView):
+    def get_queryset(self):
+        return SolicitudVisita.objects.filter(docente=self.request.user, estado=SolicitudVisita.Estado.BORRADOR)
+
+
+class FormatoSolicitudView(SeguimientoSolicitudView):
+    """TQV-63 · Formato ITQ-VI-PO-001-01 lleno con los datos y las firmas digitales, listo para imprimir o guardar en PDF."""
+
+    template_name = "solicitudes/formato_01.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        s = self.object
+        materia = s.grupo.materia
+        carreras = list(materia.carreras.select_related("departamento"))
+        departamento = getattr(s.docente, "departamento", None) or (carreras[0].departamento if carreras else None)
+        pasos = {p["titulo"]: p for p in context["pasos"]}
+        semestre = s.periodo.semestre if s.periodo_id else ("ENE-JUN" if "ENE" in (s.grupo.periodo or "").upper() else "AGO-DIC")
+        context.update({
+            "departamento": departamento,
+            "materia": materia,
+            "carreras": ", ".join(c.nombre for c in carreras),
+            "semestre": semestre,
+            "firma_docente": pasos.get(SolicitudVisita.PASOS[0][1]),
+            "firma_vinculacion": pasos.get(SolicitudVisita.PASOS[1][1]),
+            "firma_depto": pasos.get(SolicitudVisita.PASOS[2][1]),
+            "opciones": [s.empresa_opcion1, s.empresa_opcion2],
+        })
+        return context
+
+
+# --- Historial de firmas: todo lo que firmó, aprobó, rechazó, regresó o recibió cada quien ---
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
+
+from .models import HistorialEstado
+
+# Acciones de los jefes y DGTV (el envío del docente ya está en "Mis solicitudes")
+ACCIONES_HISTORIAL = {k: v for k, v in HistorialEstado.ACCIONES.items() if k != SolicitudVisita.Estado.ENVIADA}
+
+
+class HistorialSolicitudesView(RolRequeridoMixin, ListView):
+    """Cada jefe (y DGTV) ve las solicitudes en las que actuó. El administrador ve las acciones de todos."""
+
+    roles_permitidos = [Rol.Clave.JEFE_PROY_VINC, Rol.Clave.JEFE_DEPTO, Rol.Clave.DGTV, Rol.Clave.ADMIN]
+    template_name = "solicitudes/historial.html"
+    context_object_name = "registros"
+    paginate_by = 15
+
+    def base(self):
+        qs = HistorialEstado.objects.filter(estado_nuevo__in=ACCIONES_HISTORIAL.keys())
+        if not (self.request.user.is_superuser or self.request.user.rol_id and self.request.user.rol.clave == Rol.Clave.ADMIN):
+            qs = qs.filter(usuario=self.request.user)
+        return qs
+
+    def get_queryset(self):
+        qs = self.base().select_related(
+            "usuario", "solicitud", "solicitud__grupo", "solicitud__grupo__materia", "solicitud__docente"
+        )
+        g = self.request.GET
+        if g.get("accion") in ACCIONES_HISTORIAL:
+            qs = qs.filter(estado_nuevo=g["accion"])
+        q = g.get("q", "").strip()
+        if q:
+            qs = qs.filter(
+                Q(solicitud__folio__icontains=q) | Q(solicitud__grupo__clave__icontains=q)
+                | Q(solicitud__grupo__materia__nombre__icontains=q)
+                | Q(solicitud__docente__nombres__icontains=q) | Q(solicitud__docente__apellido_paterno__icontains=q)
+            )
+        return qs.order_by("-fecha", "-id")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        conteos = dict(self.base().order_by().values_list("estado_nuevo").annotate(n=Count("id")))
+        filtros = self.request.GET.copy()
+        filtros.pop("page", None)
+        context.update({
+            "acciones": [(clave, texto, conteos.get(clave, 0)) for clave, texto in ACCIONES_HISTORIAL.items()
+                         if conteos.get(clave) or clave == self.request.GET.get("accion")],
+            "total": sum(conteos.values()),
+            "accion": self.request.GET.get("accion", ""),
+            "q": self.request.GET.get("q", ""),
+            "filtros_url": filtros.urlencode(),
+            "ver_todos": self.request.user.is_superuser or (self.request.user.rol_id and self.request.user.rol.clave == Rol.Clave.ADMIN),
+            "textos": ACCIONES_HISTORIAL,
+        })
+        return context

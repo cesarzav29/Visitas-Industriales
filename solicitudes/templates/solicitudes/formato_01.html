@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ solicitud.folio|default:"Solicitud" }} · ITQ-VI-PO-001-01</title>
+{# TQV-63 · Formato ITQ-VI-PO-001-01 "Solicitud de visitas a empresas", lleno por el sistema #}
+<style>
+  @page { size: letter landscape; margin: 12mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 10.5px; margin: 0; background: #e9edf2; }
+  .hoja { width: 1000px; margin: 18px auto; background: #fff; padding: 22px 30px 18px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+  .barra { width: 1000px; margin: 14px auto 0; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .barra button { background: #063d6f; color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .encabezado { text-align: center; line-height: 1.25; }
+  .encabezado .t1 { font-size: 17px; font-weight: 700; }
+  .encabezado .t2 { font-size: 14px; font-weight: 700; }
+  .encabezado .t3 { font-size: 12px; }
+  .depto { text-align: center; margin: 12px 0 6px; font-size: 12px; }
+  .subrayado { display: inline-block; min-width: 230px; border-bottom: 1px solid #000; padding: 0 6px; font-weight: 700; }
+  .titulo { text-align: center; font-weight: 700; font-size: 12px; margin: 6px 0; }
+  .fila { display: flex; align-items: center; gap: 14px; margin: 7px 0 7px 40px; font-size: 11.5px; }
+  .caja { display: inline-block; min-width: 58px; height: 16px; border: 1px solid #000; text-align: center; font-weight: 700; line-height: 14px; padding: 0 6px; }
+  .folio { position: absolute; right: 0; top: 0; font-size: 11.5px; }
+  .folio b { border-bottom: 1px solid #000; padding: 0 6px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; }
+  th { font-size: 10px; background: #fff; }
+  td { font-size: 10.5px; }
+  .c { text-align: center; }
+  .sub { font-weight: 700; text-align: center; font-size: 10px; }
+  .firmas { display: flex; justify-content: space-between; margin-top: 18px; text-align: center; }
+  .firma { width: 30%; }
+  .firma .lbl { height: 16px; font-size: 11.5px; }
+  .firma .sello { height: 74px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 10px; color: #0b3a66; }
+  .firma .sello b { font-size: 11px; color: #000; }
+  .firma .sello img { max-height: 46px; max-width: 220px; object-fit: contain; margin: 0 auto 2px; display: block; }
+  .firma .linea { border-top: 1px solid #000; padding-top: 3px; font-size: 10.5px; }
+  .pendiente { color: #9a6200; font-style: italic; }
+  .pie { display: flex; justify-content: space-between; margin-top: 10px; font-size: 10.5px; }
+  .contacto { margin: 6px 0 0 10px; font-size: 10.5px; }
+  .nota { margin-top: 8px; font-size: 9px; color: #444; }
+  @media print { body { background: #fff; } .barra { display: none; } .hoja { box-shadow: none; margin: 0; width: auto; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="barra">
+  <span>Formato <b>ITQ-VI-PO-001-01</b> generado por el sistema · Estado: <b>{{ solicitud.get_estado_display }}</b></span>
+  <button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
+</div>
+
+<div class="hoja">
+  <div class="encabezado">
+    <div class="t1">TECNOLÓGICO NACIONAL DE MÉXICO</div>
+    <div class="t2">INSTITUTO TECNOLÓGICO DE QUERÉTARO</div>
+    <div class="t3">SUBDIRECCIÓN DE PLANEACIÓN Y VINCULACIÓN</div>
+    <div class="t3">DEPARTAMENTO DE GESTIÓN TECNOLÓGICA Y VINCULACIÓN</div>
+  </div>
+
+  <div class="depto">Departamento de <span class="subrayado">{{ departamento.nombre|default:"" }}</span></div>
+
+  <div style="position:relative">
+    <div class="titulo">SOLICITUD DE VISITAS A EMPRESAS</div>
+    <div class="folio">No. Folio: <b>{{ solicitud.folio|default:"—" }}</b></div>
+  </div>
+
+  <div class="fila">FECHA: <span class="caja">{{ solicitud.fecha_envio|date:"d" }}</span><span class="caja" style="min-width:90px">{{ solicitud.fecha_envio|date:"F"|upper }}</span><span class="caja">{{ solicitud.fecha_envio|date:"Y" }}</span></div>
+  <div class="fila">
+    Enero-Junio <span class="caja">{% if semestre == 'ENE-JUN' %}X{% endif %}</span>
+    <span style="margin-left:60px">Agosto-Diciembre</span> <span class="caja">{% if semestre == 'AGO-DIC' %}X{% endif %}</span>
+  </div>
+  <div class="fila">
+    Punto de salida de los estudiantes:
+    <span style="margin-left:30px">Campus Centro</span> <span class="caja">{% if solicitud.punto_salida == 'CENTRO' %}X{% endif %}</span>
+    <span style="margin-left:90px">Campus Norte</span> <span class="caja">{% if solicitud.punto_salida == 'NORTE' %}X{% endif %}</span>
+  </div>
+
+  <table>
+    <tr>
+      <th style="width:24%">Asignatura</th><th style="width:6%">Semestre</th><th style="width:6%">Grupo</th>
+      <th style="width:7%">No. de alumnos</th><th>Carrera</th><th style="width:22%">Fecha en que se requiere la visita</th>
+    </tr>
+    <tr>
+      <td class="c">{{ materia.clave }} · {{ materia.nombre }}</td>
+      <td class="c">{{ materia.semestre }}</td>
+      <td class="c">{{ solicitud.grupo.clave }}</td>
+      <td class="c">{{ solicitud.numero_alumnos }}</td>
+      <td class="c">{{ carreras|default:"—" }}</td>
+      <td class="c">{{ solicitud.fecha_visita|date:"d/m/Y" }}</td>
+    </tr>
+  </table>
+
+  <table style="margin-top:0;border-top:0">
+    <tr>
+      <th style="width:10%">Opción para visita</th><th style="width:16%">Empresa</th>
+      <th style="width:30%">Domicilio/Teléfono</th><th>Área a observar y objetivo de la visita</th>
+    </tr>
+    {% for empresa in opciones %}
+    <tr>
+      <td class="c" rowspan="2">{{ forloop.counter }}</td>
+      <td class="c" rowspan="2">
+        {% if empresa %}{{ empresa.nombre }}{% elif forloop.first %}{{ solicitud.empresas|linebreaksbr }}{% endif %}
+      </td>
+      <td style="height:34px">{% if empresa %}{{ empresa.direccion }}, {{ empresa.ciudad }}{% if empresa.telefono %} · Tel. {{ empresa.telefono }}{% endif %}{% endif %}</td>
+      {% if forloop.first %}<td rowspan="4">{{ solicitud.objetivo|linebreaksbr }}</td>{% endif %}
+    </tr>
+    <tr>
+      <td style="height:34px"><div class="sub">Correo electrónico</div>{% if empresa %}{{ empresa.contacto_nombre }} · {{ empresa.contacto_correo }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <div class="firmas">
+    <div class="firma">
+      <div class="lbl">&nbsp;</div>
+      <div class="sello">
+        {% if firma_docente.hecho %}{% if solicitud.docente.firma %}<img src="{{ solicitud.docente.firma }}" alt="Firma">{% else %}<span>Firmado electrónicamente</span><span>{{ firma_docente.fecha|date:"d/m/Y H:i" }}</span>{% endif %}{% else %}<span class="pendiente">Sin enviar</span>{% endif %}
+      </div>
+      <div class="linea"><b>{{ solicitud.docente.nombre_completo }}</b><br>(Nombre y firma del docente)</div>
+    </div>
+    <div class="firma">
+      <div class="lbl">Verificó</div>
+      <div class="sello">
+        {% if firma_vinculacion.hecho %}{% if firma_vinculacion.usuario.firma %}<img src="{{ firma_vinculacion.usuario.firma }}" alt="Firma">{% else %}<span>Firmado electrónicamente</span><span>{{ firma_vinculacion.fecha|date:"d/m/Y H:i" }}</span>{% endif %}{% else %}<span class="pendiente">Pendiente de firma</span>{% endif %}
+      </div>
+      <div class="linea"><b>{{ firma_vinculacion.usuario.nombre_completo|default:"" }}</b><br>(Nombre y firma del jefe de proyecto de vinculación)</div>
+    </div>
+    <div class="firma">
+      <div class="lbl">Aprobó</div>
+      <div class="sello">
+        {% if firma_depto.hecho %}{% if firma_depto.usuario.firma %}<img src="{{ firma_depto.usuario.firma }}" alt="Firma">{% else %}<span>Firmado electrónicamente</span><span>{{ firma_depto.fecha|date:"d/m/Y H:i" }}</span>{% endif %}{% else %}<span class="pendiente">Pendiente de firma</span>{% endif %}
+      </div>
+      <div class="linea"><b>{{ firma_depto.usuario.nombre_completo|default:"" }}</b><br>(Nombre y firma del jefe de departamento académico)</div>
+    </div>
+  </div>
+
+  <div class="contacto">
+    Tel. celular: {{ solicitud.docente.telefono|default:"—" }}<br>
+    e-mail: {{ solicitud.docente.correo }}
+  </div>
+
+  <div class="pie"><span>ITQ-VI-PO-001-01</span><span>Rev.1</span></div>
+  <div class="nota">Las firmas de este formato son electrónicas: el sistema registra el usuario, la fecha y la hora de cada firma (historial de la solicitud {{ solicitud.folio|default:solicitud.pk }}).</div>
+</div>
+</body>
+</html>

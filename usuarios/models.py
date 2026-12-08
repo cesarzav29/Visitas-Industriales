@@ -68,6 +68,8 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     departamento = models.ForeignKey(
         "core.Departamento", on_delete=models.SET_NULL, null=True, blank=True, related_name="usuarios"
     )
+    # Firma autógrafa digitalizada (imagen PNG/JPG guardada como data URL). Sale en los formatos que firma.
+    firma = models.TextField("firma digitalizada", blank=True)
     is_active = models.BooleanField("activo", default=True)
     is_staff = models.BooleanField("acceso al panel de administración", default=False)
     fecha_alta = models.DateTimeField(auto_now_add=True)

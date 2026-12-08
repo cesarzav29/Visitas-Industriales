@@ -2,14 +2,19 @@
 
 {% block content %}
 <div class="container mt-4">
-    <h2>Detalle de la Solicitud #{{ solicitud.id }}</h2>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="mb-0">Detalle de la Solicitud {% if solicitud.folio %}folio {{ solicitud.folio }}{% else %}#{{ solicitud.id }}{% endif %}</h2>
+        <a href="{% url 'solicitudes:formato_01' solicitud.pk %}" target="_blank" class="btn btn-primary">
+            <i class="bi bi-file-earmark-pdf"></i> Ver formato -01
+        </a>
+    </div>
     
     <!-- Tarjeta de información -->
     <div class="card mt-3">
         <div class="card-body">
             <p><strong>Grupo:</strong> {{ solicitud.grupo }}</p>
             <p><strong>Número de alumnos:</strong> {{ solicitud.numero_alumnos }}</p>
-            <p><strong>Empresas:</strong> {{ solicitud.empresas }}</p>
+            <p><strong>Empresas:</strong><br>{{ solicitud.empresas|linebreaksbr }}</p>
             <p><strong>Fecha de visita:</strong> {{ solicitud.fecha_visita }}</p>
             <p><strong>Objetivo:</strong> {{ solicitud.objetivo }}</p>
             <p><strong>Estado actual:</strong> <span class="badge bg-warning">{{ solicitud.get_estado_display }}</span></p>
