@@ -1,19 +1,20 @@
 {% extends 'core/base.html' %}
-
 {% block content %}
 {% include 'core/catalogo/_estilos_tabla.html' %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Operadores de transporte</h2>
-    <a href="{% url 'operador_create' %}" class="btn btn-primary">+ Nuevo operador</a>
+<div class="au-encabezado">
+  <div class="au-encabezado-identidad">
+    <div class="au-encabezado-icono"><i class="bi bi-person-badge"></i></div>
+    <div class="au-divisor"></div>
+    <h1>Operadores</h1>
+  </div>
+  <a href="{% url 'operador_create' %}" class="btn btn-azul"><i class="bi bi-plus-lg"></i> Nuevo operador</a>
 </div>
 
-<div class="alert alert-info py-2 small">
-    Primero da de alta al usuario con rol <strong>Operador</strong> (panel de administración) y después regístralo aquí con su licencia.
-</div>
 
-<div class="table-responsive">
-    <table class="table table-hover">
-        <thead class="table-dark">
+<div class="au-card au-tabla">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead>
             <tr>
                 <th scope="col">Nombre</th>
                 <th scope="col">Correo</th>
@@ -25,23 +26,23 @@
             </tr>
         </thead>
         <tbody>
-            {% for operador in operadores %}
-                <tr>
-                    <td>{{ operador.usuario.nombre_completo }}</td>
-                    <td>{{ operador.usuario.correo }}</td>
-                    <td>{{ operador.usuario.telefono|default:"—" }}</td>
-                    <td>{{ operador.licencia }}</td>
-                    <td>{{ operador.vigencia_licencia|date:"d/m/Y"|default:"—" }}</td>
-                    <td>{{ operador.activo|yesno:"Sí,No" }}</td>
-                    <td class="text-nowrap">
-                        <a href="{% url 'operador_update' operador.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
-                        <a href="{% url 'operador_delete' operador.pk %}" class="au-accion text-danger" title="Eliminar registro" aria-label="Eliminar registro"><i class="bi bi-trash-fill"></i></a>
-                    </td>
-                </tr>
-            {% empty %}
-                <tr><td colspan="7" class="text-center py-3">No hay operadores registrados.</td></tr>
-            {% endfor %}
+        {% for operador in operadores %}
+        <tr>
+            <td>{{ operador.nombre_completo }}<div class="small">{{ operador.area_adscripcion }}</div></td>
+            <td><span class="badge {% if operador.tipo == 'EXTERNO' %}bg-secondary{% else %}bg-success{% endif %}">{{ operador.get_tipo_display }}</span></td>
+            <td>{{ operador.telefono|default:"—" }}{% if operador.correo %}<div class="small">{{ operador.correo }}</div>{% endif %}</td>
+            <td>{{ operador.proveedor.nombre|default:"—" }}</td>
+            <td>{{ operador.licencia }}</td>
+            <td>{{ operador.vigencia_licencia|date:"d/m/Y"|default:"—" }}</td>
+            <td>{{ operador.activo|yesno:"Sí,No" }}</td>
+            <td class="text-nowrap">
+                <a href="{% url 'operador_update' operador.pk %}" class="au-accion" title="Editar registro" aria-label="Editar registro"><i class="bi bi-pencil-fill"></i></a>
+                <a href="{% url 'operador_delete' operador.pk %}" class="au-accion text-danger" title="Eliminar registro" aria-label="Eliminar registro"><i class="bi bi-trash-fill"></i></a>
+            </td>
+        </tr>
+        {% empty %}<tr><td colspan="8" class="text-center py-3">No hay operadores con ese filtro.</td></tr>{% endfor %}
         </tbody>
     </table>
+  </div>
 </div>
 {% endblock %}
