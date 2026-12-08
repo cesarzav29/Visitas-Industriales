@@ -18,3 +18,10 @@ class EditarSolicitudForm(forms.ModelForm):
             "fecha_visita": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
             "objetivo": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
         }
+
+class RechazarSolicitudForm(forms.Form):
+    motivo = forms.CharField(
+        label="Motivo del rechazo",
+        widget=forms.Textarea(attrs={"class": "form-control", "rows": 3, "placeholder": "Explica por qué se rechaza la solicitud..."}),
+        required=True
+    )

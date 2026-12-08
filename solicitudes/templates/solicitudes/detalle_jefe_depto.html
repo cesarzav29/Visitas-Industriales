@@ -16,6 +16,37 @@
         </div>
     </div>
 
+{% if solicitud.estado == 'VERIFICADA' %}
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">Aprobar solicitud</div>
+                <div class="card-body">
+                    <p>Al aprobar, la solicitud pasará a DGTV para su gestión.</p>
+                    <form method="post" action="{% url 'solicitudes:aprobar' solicitud.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success">Aprobar Visita</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">Rechazar solicitud</div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'solicitudes:rechazar' solicitud.pk %}">
+                        {% csrf_token %}
+                        <div class="mb-2">
+                            <textarea name="motivo" class="form-control" rows="3" placeholder="Escribe el motivo del rechazo..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-danger">Rechazar y Notificar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <h3 class="mt-5">Historial de la Solicitud</h3>
     <table class="table table-bordered mt-2">
         <thead class="table-light">
