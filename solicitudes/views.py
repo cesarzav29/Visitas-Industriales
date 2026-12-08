@@ -3,6 +3,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.contrib import messages
 from django.urls import reverse_lazy
+from django.db.models import Q
 from usuarios.permisos import RolRequeridoMixin
 from usuarios.models import Rol
 from .models import SolicitudVisita, HistorialEstado
@@ -144,9 +145,42 @@ class MisSolicitudesView(DocenteMixin, ListView):
     template_name = "solicitudes/solicitudes_docente.html"
     context_object_name = "solicitudes"
 
-    def get_queryset(self):
+    # Grupos de estados para las tarjetas y el filtro
+    FILTROS_ESTADO = {
+        "borradores": ("Borradores", [SolicitudVisita.Estado.BORRADOR]),
+        "revision": ("En revisión", [SolicitudVisita.Estado.ENVIADA, SolicitudVisita.Estado.VERIFICADA,
+                                     SolicitudVisita.Estado.APROBADA]),
+        "corregir": ("Por corregir", [SolicitudVisita.Estado.CON_OBSERVACIONES]),
+        "recibidas": ("Recibidas por DGTV", [SolicitudVisita.Estado.RECIBIDA_DGTV]),
+        "rechazadas": ("Rechazadas", [SolicitudVisita.Estado.RECHAZADA]),
+    }
+
+    def mis_solicitudes(self):
         # Solo muestra las solicitudes del docente logueado
-        return SolicitudVisita.objects.filter(docente=self.request.user).order_by("-fecha_envio")
+        return SolicitudVisita.objects.filter(docente=self.request.user)
+
+    def get_queryset(self):
+        qs = self.mis_solicitudes().select_related("grupo", "grupo__materia", "empresa_opcion1")
+        filtro = self.FILTROS_ESTADO.get(self.request.GET.get("estado"))
+        if filtro:
+            qs = qs.filter(estado__in=filtro[1])
+        q = self.request.GET.get("q", "").strip()
+        if q:
+            qs = qs.filter(Q(folio__icontains=q) | Q(grupo__clave__icontains=q)
+                           | Q(grupo__materia__nombre__icontains=q) | Q(empresa_opcion1__nombre__icontains=q))
+        return qs.order_by("-fecha_envio", "-pk")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        mias = self.mis_solicitudes()
+        context["tarjetas"] = [
+            (clave, texto, mias.filter(estado__in=estados).count())
+            for clave, (texto, estados) in self.FILTROS_ESTADO.items()
+        ]
+        context["total"] = mias.count()
+        context["estado"] = self.request.GET.get("estado", "")
+        context["q"] = self.request.GET.get("q", "")
+        return context
     
 # --- TQV-72 · Reenvío por parte del docente ---
 class CorregirYReenviarView(DocenteMixin, UpdateView):

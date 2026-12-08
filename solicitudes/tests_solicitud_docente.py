@@ -259,3 +259,14 @@ class HistorialSolicitudesTests(BaseSolicitudTests):
         r = self.client.get(reverse("solicitudes:historial"))
         self.assertTrue(r.context["ver_todos"])
         self.assertEqual(r.context["total"], 1)
+
+    def test_mis_solicitudes_filtros(self):
+        self.client.post(reverse("solicitudes:nueva"), self._datos())  # borrador
+        self.client.post(reverse("solicitudes:nueva"), self._datos(accion="enviar"))
+        r = self.client.get(reverse("solicitudes:mis_solicitudes"))
+        self.assertEqual(r.context["total"], 2)
+        self.assertEqual(dict((c, n) for c, _, n in r.context["tarjetas"])["borradores"], 1)
+        r = self.client.get(reverse("solicitudes:mis_solicitudes"), {"estado": "revision"})
+        self.assertEqual([s.estado for s in r.context["solicitudes"]], [Estado.ENVIADA])
+        r = self.client.get(reverse("solicitudes:mis_solicitudes"), {"q": "001"})
+        self.assertEqual(len(r.context["solicitudes"]), 1)
