@@ -59,6 +59,10 @@ urlpatterns = [
     path("catalogo/alumnos/<int:pk>/estado/", views.AlumnoCambiarEstadoView.as_view(), name="alumno_estado"),
     path("catalogo/alumnos/importar/", views.AlumnoImportarView.as_view(), name="alumno_importar"),
     path("catalogo/alumnos/plantilla.csv", views.alumnos_plantilla_csv, name="alumno_plantilla"),
+    path("catalogo/<str:catalogo>/plantilla.xlsx", views.plantilla_importacion_xlsx, name="plantilla_importacion"),
+    path("catalogo/usuarios/importar/", views.UsuarioImportarView.as_view(), name="usuario_importar"),
+    path("catalogo/materias/importar/", views.MateriaImportarView.as_view(), name="materia_importar"),
+    path("catalogo/grupos/importar/", views.GrupoImportarView.as_view(), name="grupo_importar"),
 
     # Operadores (TQV-37)
     path("catalogo/operadores/", views.OperadorListView.as_view(), name="operador_list"),

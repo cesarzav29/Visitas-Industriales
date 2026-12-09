@@ -19,6 +19,7 @@ from .forms import (
     ProveedorTransporteForm, UnidadForm,
 )
 from .importar_alumnos import importar_alumnos, plantilla_csv
+from .importacion_masiva import importar as importar_catalogo, plantilla_xlsx, COLUMNAS as COLUMNAS_IMPORTACION
 from usuarios.models import Usuario, Rol
 from usuarios.permisos import RolRequeridoMixin, rol_requerido
 
@@ -456,31 +457,84 @@ class AlumnoCambiarEstadoView(CatalogoAccesoMixin, View):
         return redirect(request.POST.get("next") or "alumno_list")
 
 
-class AlumnoImportarView(CatalogoAccesoMixin, FormView):
+class ImportacionMasivaView(CatalogoAccesoMixin, FormView):
     form_class = ImportarAlumnosForm
-    template_name = "core/catalogo/alumnos_importar.html"
+    template_name = "core/catalogo/importacion_masiva.html"
+    catalogo = "alumnos"
+    titulo = "Alumnos"
+    url_regreso = "alumno_list"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({"catalogo": self.catalogo, "titulo": self.titulo,
+                        "columnas": COLUMNAS_IMPORTACION[self.catalogo],
+                        "url_regreso": self.url_regreso})
+        return context
 
     def form_valid(self, form):
         try:
-            resultado = importar_alumnos(form.cleaned_data["archivo"])
+            resultado = importar_catalogo(self.catalogo, form.cleaned_data["archivo"])
         except ValidationError as error:
             form.add_error("archivo", error)
             return self.form_invalid(form)
         if resultado["creados"] or resultado["actualizados"]:
-            messages.success(
-                self.request,
-                f"Carga terminada: {resultado['creados']} alumno(s) nuevo(s) y "
-                f"{resultado['actualizados']} actualizado(s).",
-            )
-        return self.render_to_response(self.get_context_data(form=ImportarAlumnosForm(), resultado=resultado))
+            messages.success(self.request,
+                f"Carga terminada: {resultado['creados']} creados y {resultado['actualizados']} actualizados.")
+        return self.render_to_response(self.get_context_data(
+            form=ImportarAlumnosForm(), resultado=resultado))
+
+
+class AlumnoImportarView(ImportacionMasivaView):
+    catalogo = "alumnos"
+    titulo = "Alumnos"
+    url_regreso = "alumno_list"
+
+
+class UsuarioImportarView(ImportacionMasivaView):
+    roles_permitidos = [Rol.Clave.ADMIN]
+    catalogo = "usuarios"
+    titulo = "Usuarios (docentes y jefes)"
+    url_regreso = "admin_usuarios"
+
+
+class MateriaImportarView(ImportacionMasivaView):
+    catalogo = "materias"
+    titulo = "Materias"
+    url_regreso = "materia_list"
+
+
+class GrupoImportarView(ImportacionMasivaView):
+    catalogo = "grupos"
+    titulo = "Grupos"
+    url_regreso = "grupo_list"
 
 
 @rol_requerido(Rol.Clave.DGTV, Rol.Clave.ADMIN)
-def alumnos_plantilla_csv(request):
-    respuesta = HttpResponse(plantilla_csv(), content_type="text/csv; charset=utf-8")
-    respuesta["Content-Disposition"] = 'attachment; filename="plantilla_alumnos.csv"'
+def plantilla_importacion_xlsx(request, catalogo):
+    if catalogo not in COLUMNAS_IMPORTACION:
+        from django.http import Http404
+        raise Http404("Plantilla no encontrada.")
+    if catalogo == "usuarios" and not request.user.tiene_rol(Rol.Clave.ADMIN):
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied
+    contenido = plantilla_xlsx(catalogo)
+    respuesta = HttpResponse(contenido, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    respuesta["Content-Disposition"] = f'attachment; filename="plantilla_{catalogo}.xlsx"'
     return respuesta
+@rol_requerido(Rol.Clave.DGTV, Rol.Clave.ADMIN)
+def alumnos_plantilla_csv(request):
+    contenido = plantilla_csv()
 
+    respuesta = HttpResponse(
+        contenido,
+        content_type="text/csv; charset=utf-8"
+    )
+
+    respuesta["Content-Disposition"] = (
+        'attachment; filename="plantilla_alumnos.csv"'
+    )
+
+    return respuesta
 
 class GrupoAlumnosView(CatalogoAccesoMixin, View):
     """Lista de alumnos inscritos en un grupo; aquí se inscriben y se dan de baja del grupo."""
