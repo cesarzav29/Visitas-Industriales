@@ -290,3 +290,83 @@ class TransporteTests(TestCase):
         self.assertEqual(ProveedorTransporte.objects.get().telefono, "4421234567")
         r = self.client.post(reverse("proveedor_create"), {**datos, "nombre": "Otro", "telefono": "123"})
         self.assertIn("telefono", r.context["form"].errors)
+
+
+class CargaMasivaExcelTests(TestCase):
+    """Pruebas de importación XLSX y plantillas de los cuatro catálogos."""
+
+    def setUp(self):
+        from .models import Departamento, Carrera, Materia
+        self.admin = crear_usuario("admin-carga@prueba.itq", Rol.Clave.ADMIN)
+        self.dgtv = crear_usuario("dgtv-carga@prueba.itq", Rol.Clave.DGTV)
+        self.docente = crear_usuario("docente-carga@prueba.itq", Rol.Clave.DOCENTE)
+        departamento = Departamento.objects.create(nombre="Ciencias Básicas")
+        self.carrera = Carrera.objects.create(nombre="Ingeniería en Sistemas Computacionales",
+                                              departamento=departamento)
+        self.materia = Materia.objects.create(clave="SCD-1027", nombre="Redes", semestre=5)
+        self.materia.carreras.add(self.carrera)
+
+    def _xlsx(self, headers, row, filename="datos.xlsx"):
+        from io import BytesIO
+        from openpyxl import Workbook
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        wb = Workbook()
+        ws = wb.active
+        ws.append(headers)
+        ws.append(row)
+        output = BytesIO()
+        wb.save(output)
+        return SimpleUploadedFile(filename, output.getvalue(),
+                                  content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    def test_importar_alumnos_xlsx(self):
+        from .models import Alumno
+        self.client.force_login(self.dgtv)
+        archivo = self._xlsx(
+            ["no_control", "nombres", "apellido_paterno", "apellido_materno", "sexo",
+             "no_seguro_facultativo", "carrera", "correo"],
+            ["21140217", "Ana", "Martínez", "Torres", "M", "12345678901",
+             self.carrera.nombre, "ana@prueba.itq"],
+        )
+        respuesta = self.client.post(reverse("alumno_importar"), {"archivo": archivo})
+        self.assertEqual(respuesta.context["resultado"]["creados"], 1)
+        self.assertTrue(Alumno.objects.filter(no_control="21140217").exists())
+
+    def test_importar_usuarios_xlsx_y_generar_contrasena_temporal(self):
+        self.client.force_login(self.admin)
+        archivo = self._xlsx(
+            ["nombres", "apellido_paterno", "apellido_materno", "correo", "telefono", "rol", "departamento"],
+            ["Ana", "López", "Ruiz", "ana-docente@prueba.itq", "4421234567", "DOCENTE", "Ciencias Básicas"],
+        )
+        respuesta = self.client.post(reverse("usuario_importar"), {"archivo": archivo})
+        resultado = respuesta.context["resultado"]
+        self.assertEqual(resultado["creados"], 1)
+        self.assertEqual(len(resultado["contrasenas_temporales"]), 1)
+        usuario = Usuario.objects.get(correo="ana-docente@prueba.itq")
+        self.assertTrue(usuario.check_password(resultado["contrasenas_temporales"][0]["contrasena"]))
+
+    def test_importar_materias_xlsx(self):
+        from .models import Materia
+        self.client.force_login(self.dgtv)
+        archivo = self._xlsx(["clave", "nombre", "semestre", "carreras"],
+                             ["SCD-2020", "Bases de Datos", 6, self.carrera.nombre])
+        respuesta = self.client.post(reverse("materia_importar"), {"archivo": archivo})
+        self.assertEqual(respuesta.context["resultado"]["creados"], 1)
+        self.assertEqual(list(Materia.objects.get(clave="SCD-2020").carreras.all()), [self.carrera])
+
+    def test_importar_grupos_xlsx_por_correo_docente(self):
+        from .models import Grupo
+        self.client.force_login(self.dgtv)
+        archivo = self._xlsx(["clave", "materia_clave", "docente_correo", "periodo"],
+                             ["5SA", "SCD-1027", self.docente.correo, "AGO-DIC 2026"])
+        respuesta = self.client.post(reverse("grupo_importar"), {"archivo": archivo})
+        self.assertEqual(respuesta.context["resultado"]["creados"], 1)
+        self.assertEqual(Grupo.objects.get(clave="5SA").docente, self.docente)
+
+    def test_descargar_las_cuatro_plantillas_excel(self):
+        self.client.force_login(self.admin)
+        for catalogo in ("alumnos", "usuarios", "materias", "grupos"):
+            respuesta = self.client.get(reverse("plantilla_importacion", args=[catalogo]))
+            self.assertEqual(respuesta.status_code, 200)
+            self.assertIn("spreadsheetml", respuesta["Content-Type"])
+            self.assertTrue(respuesta.content.startswith(b"PK"))

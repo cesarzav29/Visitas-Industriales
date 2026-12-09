@@ -39,6 +39,9 @@ class FirmarSolicitudView(JefeVinculacionMixin, View):
         if solicitud.estado != SolicitudVisita.Estado.ENVIADA:
             messages.error(request, "Esta solicitud no está en estado Enviada.")
             return redirect("solicitudes:detalle", pk=pk)
+        if solicitud.visita_vencida:
+            messages.error(request, "La fecha de la visita ({:%d/%m/%Y}) ya pasó. Regrésala al docente o recházala.".format(solicitud.fecha_visita))
+            return redirect("solicitudes:detalle", pk=pk)
 
         solicitud.cambiar_estado(
             nuevo_estado=SolicitudVisita.Estado.VERIFICADA,
@@ -103,6 +106,8 @@ class RecibirSolicitudView(DGTVMixin, View):
         solicitud = get_object_or_404(SolicitudVisita, pk=pk)
         if solicitud.estado != SolicitudVisita.Estado.APROBADA:
             messages.error(request, "Solo se pueden recibir solicitudes aprobadas por el Jefe del Departamento Académico.")
+        elif solicitud.visita_vencida:
+            messages.error(request, "La fecha de la visita ({:%d/%m/%Y}) ya pasó; no se puede recibir.".format(solicitud.fecha_visita))
         else:
             solicitud.cambiar_estado(SolicitudVisita.Estado.RECIBIDA_DGTV, request.user, request.POST.get("comentario", "").strip())
             messages.success(request, f"Solicitud {solicitud.pk} recibida. Ya puedes iniciar la gestión con la empresa.")
@@ -134,7 +139,8 @@ class SeguimientoSolicitudView(DetailView):
         context["pasos"] = solicitud.linea_de_tiempo()
         context["historial"] = solicitud.historial.select_related("usuario")
         context["puede_recibir"] = (self.request.user.tiene_rol(Rol.Clave.DGTV, Rol.Clave.ADMIN)
-                                    and solicitud.estado == SolicitudVisita.Estado.APROBADA)
+                                    and solicitud.estado == SolicitudVisita.Estado.APROBADA
+                                    and not solicitud.visita_vencida)
         return context
     
 class DocenteMixin(RolRequeridoMixin):
@@ -220,6 +226,13 @@ class CorregirYReenviarView(DocenteMixin, UpdateView):
 class JefeDeptoMixin(RolRequeridoMixin):
     roles_permitidos = [Rol.Clave.JEFE_DEPTO]
 
+    def solicitudes_de_mi_departamento(self):
+        """Solo las solicitudes de grupos del departamento del jefe (igual que la bandeja)."""
+        qs = SolicitudVisita.objects.all()
+        if self.request.user.departamento_id:
+            qs = qs.filter(grupo__materia__carreras__departamento=self.request.user.departamento).distinct()
+        return qs
+
 class BandejaJefeDeptoView(JefeDeptoMixin, ListView):
     model = SolicitudVisita
     template_name = "solicitudes/bandeja_jefe_depto.html"
@@ -241,6 +254,9 @@ class DetalleJefeDeptoView(JefeDeptoMixin, DetailView):
     template_name = "solicitudes/detalle_jefe_depto.html"
     context_object_name = "solicitud"
 
+    def get_queryset(self):
+        return self.solicitudes_de_mi_departamento()
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["historial"] = self.object.historial.select_related("usuario").order_by("-fecha")
@@ -249,11 +265,14 @@ class DetalleJefeDeptoView(JefeDeptoMixin, DetailView):
 # --- TQV-75 · Acciones del Jefe de Departamento ---
 class AprobarSolicitudView(JefeDeptoMixin, View):
     def post(self, request, pk):
-        solicitud = get_object_or_404(SolicitudVisita, pk=pk)
+        solicitud = get_object_or_404(self.solicitudes_de_mi_departamento(), pk=pk)
         
         # Validación de seguridad: debe estar VERIFICADA
         if solicitud.estado != SolicitudVisita.Estado.VERIFICADA:
             messages.error(request, "Solo se pueden aprobar solicitudes en estado Verificada.")
+            return redirect("solicitudes:detalle_jefe_depto", pk=pk)
+        if solicitud.visita_vencida:
+            messages.error(request, "La fecha de la visita ({:%d/%m/%Y}) ya pasó. Regrésala al docente o recházala.".format(solicitud.fecha_visita))
             return redirect("solicitudes:detalle_jefe_depto", pk=pk)
 
         solicitud.cambiar_estado(
@@ -266,7 +285,7 @@ class AprobarSolicitudView(JefeDeptoMixin, View):
 
 class RechazarSolicitudView(JefeDeptoMixin, View):
     def post(self, request, pk):
-        solicitud = get_object_or_404(SolicitudVisita, pk=pk)
+        solicitud = get_object_or_404(self.solicitudes_de_mi_departamento(), pk=pk)
         
         # Validación de seguridad: debe estar VERIFICADA
         if solicitud.estado != SolicitudVisita.Estado.VERIFICADA:

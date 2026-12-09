@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from django.test import TestCase
 from django.urls import reverse
 
@@ -25,7 +25,7 @@ class FirmaYRegresoTests(TestCase):
         self.grupo = Grupo.objects.create(clave="5SA", materia=materia, docente=self.docente, periodo="AGO-DIC 2026")
 
         self.solicitud = SolicitudVisita.objects.create(
-            grupo=self.grupo, numero_alumnos=30, empresas="Empresa A", fecha_visita=date(2026, 12, 3),
+            grupo=self.grupo, numero_alumnos=30, empresas="Empresa A", fecha_visita=date.today() + timedelta(days=10),
             objetivo="Conocer el centro de datos", docente=self.docente, estado=Estado.ENVIADA,
         )
 
@@ -66,4 +66,4 @@ class FirmaYRegresoTests(TestCase):
         
         ultimo = self.solicitud.historial.last()
         self.assertEqual(ultimo.comentario, "Corregir la fecha")
-        self.assertEqual(ultimo.estado_nuevo, Estado.CON_OBSERVACIONES)
+        self.assertEqual(ultimo.estado_nuevo, Estado.CON_OBSERVACIONES)

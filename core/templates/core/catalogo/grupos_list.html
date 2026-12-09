@@ -8,7 +8,11 @@
     <div class="au-divisor"></div>
     <h1>Grupos</h1>
   </div>
-  <a href="{% url 'grupo_create' %}" class="btn btn-azul"><i class="bi bi-plus-lg"></i> Nuevo Grupo</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'plantilla_importacion' 'grupos' %}" class="btn btn-borde"><i class="bi bi-download"></i> Descargar plantilla Excel</a>
+    <a href="{% url 'grupo_importar' %}" class="btn btn-borde"><i class="bi bi-file-earmark-arrow-up"></i> Carga masiva</a>
+    <a href="{% url 'grupo_create' %}" class="btn btn-azul"><i class="bi bi-plus-lg"></i> Nuevo Grupo</a>
+  </div>
 </div>
 
 <div class="au-card au-tabla">

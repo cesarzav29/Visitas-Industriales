@@ -1,5 +1,5 @@
 """TQV-77 · Recepción de solicitudes en DGTV y seguimiento."""
-from datetime import date
+from datetime import date, timedelta
 
 from django.test import TestCase
 from django.urls import reverse
@@ -32,7 +32,7 @@ class RecepcionDGTVTests(TestCase):
 
     def _solicitud(self, estado=Estado.ENVIADA):
         s = SolicitudVisita.objects.create(
-            grupo=self.grupo, numero_alumnos=30, empresas="Empresa A", fecha_visita=date(2026, 12, 3),
+            grupo=self.grupo, numero_alumnos=30, empresas="Empresa A", fecha_visita=date.today() + timedelta(days=10),
             objetivo="Conocer el centro de datos", docente=self.docente, estado=Estado.ENVIADA,
         )
         if estado in (Estado.VERIFICADA, Estado.APROBADA):

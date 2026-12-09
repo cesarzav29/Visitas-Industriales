@@ -1,3 +1,4 @@
+from datetime import date
 from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth import get_user_model
@@ -32,6 +33,9 @@ class CarreraForm(forms.ModelForm):
         }
 
 class MateriaForm(forms.ModelForm):
+    semestre = forms.IntegerField(min_value=1, max_value=12, label="Semestre",
+                                  widget=forms.NumberInput(attrs={"class": "form-control", "min": 1, "max": 12}))
+
     class Meta:
         model = Materia
         fields = ['clave', 'nombre', 'semestre', 'carreras']
@@ -42,7 +46,26 @@ class MateriaForm(forms.ModelForm):
             'carreras': forms.SelectMultiple(attrs={'class': 'form-select', 'size': '5'}),
         }
 
+def opciones_periodo(actual=""):
+    """Periodos para elegir en el grupo: los registrados por DGTV y los del año pasado, este y el siguiente."""
+    from periodos.models import PeriodoVisitas
+    anio = date.today().year
+    opciones = {str(p) for p in PeriodoVisitas.objects.all()}
+    opciones |= {f"{s} {a}" for a in (anio - 1, anio, anio + 1) for s in ("ENE-JUN", "AGO-DIC")}
+    if actual:
+        opciones.add(actual)
+    orden = lambda t: (t.split()[-1], t)
+    return [("", "Elige el periodo")] + [(p, p) for p in sorted(opciones, key=orden, reverse=True)]
+
+
 class GrupoForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["periodo"].widget = forms.Select(
+            attrs={"class": "form-select"}, choices=opciones_periodo(self.instance.periodo if self.instance.pk else "")
+        )
+        self.fields["periodo"].help_text = "Debe coincidir con el periodo de visitas para que el docente vea su grupo."
+
     class Meta:
         model = Grupo
         fields = ['clave', 'materia', 'docente', 'periodo']
@@ -115,6 +138,15 @@ class OperadorForm(forms.ModelForm):
 
     def clean_licencia(self):
         return self.cleaned_data["licencia"].strip().upper()
+
+    def clean_vigencia_licencia(self):
+        vigencia = self.cleaned_data.get("vigencia_licencia")
+        activo = self.data.get(self.add_prefix("activo")) in ("on", "true", "True", "1")
+        if vigencia and activo and vigencia < date.today():
+            raise forms.ValidationError(
+                f"La licencia venció el {vigencia:%d/%m/%Y}. Actualiza la vigencia o desmarca «activo»."
+            )
+        return vigencia
 
 class UsuarioForm(forms.ModelForm):
     """TQV-31 · Alta y edición de usuarios por el administrador."""
@@ -255,17 +287,17 @@ class AlumnoForm(forms.ModelForm):
 
 class ImportarAlumnosForm(forms.Form):
     archivo = forms.FileField(
-        label="Archivo CSV",
-        widget=forms.ClearableFileInput(attrs={"class": "form-control", "accept": ".csv"}),
-        help_text="Guárdalo desde Excel como «CSV UTF-8 (delimitado por comas)».",
+        label="Archivo Excel o CSV",
+        widget=forms.ClearableFileInput(attrs={"class": "form-control", "accept": ".xlsx,.csv"}),
+        help_text="Formatos permitidos: .xlsx y .csv. Tamaño máximo: 2 MB.",
     )
 
     def clean_archivo(self):
         archivo = self.cleaned_data["archivo"]
-        if not archivo.name.lower().endswith(".csv"):
-            raise forms.ValidationError("El archivo debe ser .csv")
+        if not archivo.name.lower().endswith((".xlsx", ".csv")):
+            raise forms.ValidationError("Formato no válido. Selecciona un archivo .xlsx o .csv.")
         if archivo.size > 2 * 1024 * 1024:
-            raise forms.ValidationError("El archivo es muy grande (máximo 2 MB).")
+            raise forms.ValidationError("El archivo supera el tamaño máximo permitido de 2 MB.")
         return archivo
 
 
@@ -298,8 +330,16 @@ class UnidadForm(forms.ModelForm):
             "activa": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
+    CAPACIDAD_MAXIMA = 60  # un autobús grande; más de eso es un error de captura
+
     def clean_placas(self):
         return self.cleaned_data["placas"].strip().upper()
+
+    def clean_capacidad(self):
+        capacidad = self.cleaned_data["capacidad"]
+        if capacidad > self.CAPACIDAD_MAXIMA:
+            raise forms.ValidationError(f"La capacidad máxima de una unidad es de {self.CAPACIDAD_MAXIMA} pasajeros.")
+        return capacidad
 
 
 # --- TQV-38 · Proveedores de transporte externo ---
