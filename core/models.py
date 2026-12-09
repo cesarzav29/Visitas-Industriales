@@ -6,6 +6,11 @@ from django.db.models.functions import Lower, Trim
 
 from usuarios.constants import AREA_OPERADORES
 
+import re
+
+FORMATO_CLAVE_MATERIA = re.compile(r"^[A-Z]{3}-\d{4}$")
+FORMATO_PERIODO_GRUPO = re.compile(r"^(ENE-JUN|AGO-DIC) (20\d{2})$")
+
 
 class Departamento(models.Model):
     nombre = models.CharField(max_length=100, unique=True)
@@ -42,6 +47,18 @@ class Materia(models.Model):
     def __str__(self):
         return f"{self.clave} - {self.nombre}"
 
+    def clean(self):
+        """Clave con formato de la retícula del TecNM (AAA-0000) y semestre de 1 a 12.
+        Se aplica en el formulario y en la carga con Excel."""
+        errores = {}
+        self.clave = (self.clave or "").strip().upper()
+        if self.clave and not FORMATO_CLAVE_MATERIA.match(self.clave):
+            errores["clave"] = "La clave debe tener el formato de la retícula: 3 letras, guion y 4 números (ej. SCD-1027)."
+        if self.semestre is not None and not 1 <= self.semestre <= 12:
+            errores["semestre"] = "El semestre debe estar entre 1 y 12."
+        if errores:
+            raise ValidationError(errores)
+
     class Meta:
         verbose_name = "Materia"
         verbose_name_plural = "Materias"
@@ -56,10 +73,19 @@ class Grupo(models.Model):
         on_delete=models.PROTECT,
         limit_choices_to={"rol__clave": "DOCENTE"},
     )
-    periodo = models.CharField(max_length=50)  # Ej. "Agosto-Diciembre 2026"
+    periodo = models.CharField(max_length=50)  # Ej. "AGO-DIC 2026" (igual que el periodo de visitas)
 
     def __str__(self):
         return f"{self.clave} - {self.materia.nombre}"
+
+    def clean(self):
+        """El periodo se escribe igual que el periodo de visitas (AGO-DIC 2026); si no,
+        el docente no vería su grupo al llenar la solicitud."""
+        self.clave = (self.clave or "").strip().upper()
+        periodo = " ".join((self.periodo or "").upper().split()).replace("–", "-")
+        if periodo and not FORMATO_PERIODO_GRUPO.match(periodo):
+            raise ValidationError({"periodo": "Usa el formato del periodo: ENE-JUN 2027 o AGO-DIC 2026."})
+        self.periodo = periodo
 
     class Meta:
         verbose_name = "Grupo"

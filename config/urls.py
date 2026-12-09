@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 
 from core import views
 
@@ -59,7 +59,9 @@ urlpatterns = [
     path("catalogo/alumnos/<int:pk>/estado/", views.AlumnoCambiarEstadoView.as_view(), name="alumno_estado"),
     path("catalogo/alumnos/importar/", views.AlumnoImportarView.as_view(), name="alumno_importar"),
     path("catalogo/alumnos/plantilla.csv", views.alumnos_plantilla_csv, name="alumno_plantilla"),
-    path("catalogo/<str:catalogo>/plantilla.xlsx", views.plantilla_importacion_xlsx, name="plantilla_importacion"),
+    # Solo estos catálogos: si fuera genérica taparía la plantilla de empresas (catalogo/empresas/plantilla.xlsx)
+    re_path(r"^catalogo/(?P<catalogo>alumnos|usuarios|materias|grupos)/plantilla\.xlsx$",
+            views.plantilla_importacion_xlsx, name="plantilla_importacion"),
     path("catalogo/usuarios/importar/", views.UsuarioImportarView.as_view(), name="usuario_importar"),
     path("catalogo/materias/importar/", views.MateriaImportarView.as_view(), name="materia_importar"),
     path("catalogo/grupos/importar/", views.GrupoImportarView.as_view(), name="grupo_importar"),

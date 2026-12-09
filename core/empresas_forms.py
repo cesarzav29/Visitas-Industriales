@@ -27,3 +27,16 @@ class EmpresaForm(forms.ModelForm):
         if empresas.exists():
             raise forms.ValidationError('Ya existe una empresa con ese nombre.')
         return nombre
+
+
+    def _telefono_10(self, campo):
+        digitos = "".join(c for c in self.cleaned_data.get(campo, "") if c.isdigit())
+        if len(digitos) != 10:
+            raise forms.ValidationError("El teléfono debe tener 10 dígitos (sin letras).")
+        return digitos
+
+    def clean_telefono(self):
+        return self._telefono_10("telefono")
+
+    def clean_contacto_telefono(self):
+        return self._telefono_10("contacto_telefono")

@@ -70,6 +70,11 @@ class SolicitudVisita(models.Model):
         return f"Folio {self.folio or f'(sin enviar, id {self.id})'} - {self.grupo}"
 
     @property
+    def visita_vencida(self):
+        """La fecha de la visita ya pasó: ya no se puede firmar, aprobar ni recibir."""
+        return self.fecha_visita < timezone.localdate()
+
+    @property
     def editable_por_docente(self):
         return self.estado == self.Estado.BORRADOR
 
